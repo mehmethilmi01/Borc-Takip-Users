@@ -1403,7 +1403,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.02';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.03';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -2969,7 +2969,7 @@ const secNorm=a=>String(a||'').trim().replace(/\s+/g,' ').toLowerCase();
 const secKeyFromAnswer=async(answer,saltB64)=>{const mat=await crypto.subtle.importKey('raw',new TextEncoder().encode(secNorm(answer)),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:cloudUnB64(saltB64),iterations:250000,hash:'SHA-256'},mat,256);return crypto.subtle.importKey('raw',bits,{name:'AES-GCM'},false,['encrypt','decrypt'])};
 const secWrapKey=async(answer)=>{const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));const k=await secKeyFromAnswer(answer,salt);const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,cloudUnB64(cloudEncKey));return {salt,iv:cloudB64(iv),cipher:cloudB64(c)}};
 const secUnwrapKey=async(answer,w)=>{const k=await secKeyFromAnswer(answer,w.salt);const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:cloudUnB64(w.iv)},k,cloudUnB64(w.cipher));return cloudB64(p)};
-const secOpen=html=>{let o=document.getElementById('secOvl');if(!o){o=document.createElement('div');o.id='secOvl';o.style.cssText='position:fixed;inset:0;z-index:99995;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto';document.body.appendChild(o)}o.innerHTML=`<div class=card style="max-width:380px;width:100%;margin:auto;padding:18px">${html}</div>`;o.style.display='flex'};
+const secOpen=html=>{let o=document.getElementById('secOvl');if(!o){o=document.createElement('div');o.id='secOvl';o.style.cssText='position:fixed;inset:0;z-index:100000;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto';document.body.appendChild(o)}o.innerHTML=`<div class=card style="max-width:380px;width:100%;margin:auto;padding:18px">${html}</div>`;o.style.display='flex'};
 const secClose=()=>{const o=document.getElementById('secOvl');if(o)o.style.display='none'};
 const secStatus=()=>cloudApi('auth/security');
 const secSave=async(q,a)=>{const wrap=await secWrapKey(a);await cloudApi('auth/security',{method:'POST',body:JSON.stringify({question:q,answer:secNorm(a),wrap})})};
@@ -3010,7 +3010,7 @@ const cloudChangePw=async()=>{const g=id=>(document.getElementById(id)||{}).valu
   cloudEncKey=await cloudDeriveKey(np,cloudUser.backupSalt);localStorage.setItem('bt_cloud_enc_key',cloudEncKey);
   window.CLOUD_MUST_CHANGE=false;
   await cloudApi('backup',{method:'PUT',body:JSON.stringify({payload:await cloudEncrypt(await cloudPayload())})});
-  document.getElementById('cloudPw').style.display='none';setTimeout(()=>{if(window.SEC_HAS)secSetUI(true,true)},400);
+  document.getElementById('cloudPw').style.display='none';setTimeout(async()=>{try{const st=await secStatus();window.SEC_HAS=!!st.hasQuestion;window.SEC_QUESTION=st.question||'';if(st.hasQuestion)secSetUI(true,true);else secSetUI(true,false)}catch(e){}},400);
   cloudHideGate();cloudShowBadge('Senkron açık');
  }catch(e){m(e.message||'Şifre değiştirilemedi')}};
 
