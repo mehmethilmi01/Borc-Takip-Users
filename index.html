@@ -536,7 +536,7 @@ function akCalBody(){
  const mi=akSt.mi==null?akMonthIdx():akSt.mi;akSt.mi=mi;const cw=akWeeks().find(y=>!isClosed(y.w));
  const m=S.m[mi],ym=ymOf(mi),T=akMonthTot(mi),pct=T.tot?Math.round(T.paid/T.tot*100):0;
  const weeks=m.w.map((w,wi)=>{const pay=w[2].map((p,pi)=>akPayRow(mi,wi,pi,p)).join('');
-   const bl=billsFor(mi,wi),blh=bl.map(akBillRow).join('');
+   const bl=billsFor(mi,wi),blh=bl.filter(b=>!b.inst.susp).map(akBillRow).join('');
    const wt=akWt(w)+bl.reduce((s,b)=>s+(+b.inst.amount||0),0);
    const wp=w[2].reduce((s,p)=>s+akPaidOf(p),0)+bl.reduce((s,b)=>s+(b.inst.paid?(+b.inst.amount||0):0),0);
    const done=wt>0&&wp>=wt;
@@ -1424,7 +1424,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.13';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.15';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -2307,7 +2307,7 @@ m.w.forEach((w,wi)=>{if(isClosed(w))return;const x={wi,w,fixed:0,mov:[],tot:0,be
  info.push(x);byWi[wi]=x});
 if(info.length<2)return null;
 dated.forEach(d=>{const tw=dayWeek(d.p[1]);const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
-const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;const wi=billWI(mi,b.day);const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
+const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWI(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
 const sat=new Set();let rest=info.slice();
 for(let it=0;it<20;it++){rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
@@ -2608,7 +2608,7 @@ const kalanW=w=>kalan(w)+bRem(w),wtotW=w=>wtot(w)+bTot(w);
 const mkW=m=>m.w.reduce((s,w)=>s+kalanW(w),0),mtotW=m=>m.w.reduce((s,w)=>s+wtotW(w),0);
 const billsFor=(mi,wi)=>{const w=S.m[mi].w[wi],out=[];S.m.forEach((m,mj)=>S.bills.forEach(b=>{const key=b.id+'_'+ymOf(mj),inst=S.billPaid[key];if(!inst)return;const tw=m.w[billWI(mj,b.day)],late=!inst.paid&&isClosed(tw)&&!!OPENW;if(late?(w===OPENW):(tw===w))out.push({b,key,inst,late})}));return out};
 const billRow=x=>`<div class="p ${x.inst.paid?'ok':''}"><button class=chk onclick="tgBill('${x.key}')">${x.inst.paid?'✓':''}</button><span>${billIco(x.b.cat)} ${E(x.b.name)}${x.late?' <span class=bad style="font-size:12px">· gecikmiş</span>':''}</span><button class=billamt onclick="openBillAmt('${x.key}')">${x.inst.amount?F(x.inst.amount):'Tutar'}</button></div>`;
-const billRows=(mi,wi)=>{const l=billsFor(mi,wi);return l.length?'<div class=lsub>Faturalar<span>'+l.filter(x=>x.inst.paid).length+'/'+l.length+' tamam</span></div>'+l.map(billRow).join(''):''};
+const billRows=(mi,wi)=>{const l=billsFor(mi,wi).filter(x=>!x.inst.susp);return l.length?'<div class=lsub>Faturalar<span>'+l.filter(x=>x.inst.paid).length+'/'+l.length+' tamam</span></div>'+l.map(billRow).join(''):''};
 /* uygulama açıkken kapanış saati geçince otomatik devir */
 setInterval(()=>{if(document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(new Date().getHours()!=NOW.getHours()){refreshClock();draw()}},60000);
 
