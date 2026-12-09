@@ -1,4 +1,18 @@
-<!DOCTYPE html><html lang="tr" class="booting"><head><meta charset="utf-8"><title>Borç Takip</title><style>.ring circle{fill:none}</style><style>html.booting #app{visibility:hidden}
+<!DOCTYPE html><html lang="tr" class="booting"><head><meta charset="utf-8"><title>Borç Takip</title><style>.ring circle{fill:none}
+/* 8.10 Özet kart taşma düzeltmeleri */
+.hero2{grid-template-columns:minmax(0,1fr) 1px minmax(0,1.1fr)!important}
+.hero2 .hcol{min-width:0;overflow:hidden}
+.hero2 .big{font-size:clamp(19px,6.4vw,26px)!important;white-space:nowrap;overflow:hidden}
+.hero2 .hstats{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.hero2 .hstats>div{min-width:0;padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.04)}
+.hero2 .hstats small{display:block;line-height:1.2;white-space:normal}
+.hero2 .hstats b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.8vw,16px)}
+.hero2 .qkin{width:100%;box-sizing:border-box;min-width:0}
+.hero2 .lbl{white-space:normal;overflow:visible;line-height:1.25}
+
+/* 8.11 başlık satırı taşma */
+h2:has(> div){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+</style><style>html.booting #app{visibility:hidden}
 #bootsplash{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:#f4f1ea;color:#1d2a26;font:600 22px system-ui,-apple-system,sans-serif}
 @media(prefers-color-scheme:dark){#bootsplash{background:#0d1017;color:#eef1f6}}</style>
 <link rel="manifest" href="manifest.json">
@@ -429,6 +443,7 @@ function akFlowBody(){
   <div><div class=lbl>Kalan bu hafta</div><div class="big num">${F(left)}</div><div class=hstats><div><small>Toplam Borç</small><b class=num>${F(total)}</b></div><div><small>Ödenen Borç</small><b class="num ok">${F(paid)}</b></div></div></div></section>`}
  ${wkCard()}
  ${atCur?'':'<button class=ghost-pill onclick="akSt.wk=null;draw(1)">Güncel haftaya dön</button>'}
+ ${atCur&&first&&items.length?'<button class=add style="margin:4px 0 12px;width:100%;background:var(--acc);color:#fff;border-radius:14px;padding:12px;font-weight:600" onclick="closeWeekNow()">🔒 Haftayı şimdi sonlandır</button>':''}
  <div class=sect><h2>Özet</h2><span class="mut num">${pc}/${n} tamam</span></div>
  ${(n||billItems.length)?`<div class=list>${items.slice().sort((a,b)=>(a.k||'9999').localeCompare(b.k||'9999')).map(i=>i.h).join('')}${billItems.length?`<div class=lsub>Faturalar<span>${billItems.filter(x=>x.paid).length}/${billItems.length} tamam</span></div>${billItems.map(x=>x.h).join('')}`:''}</div>`:'<div class="card empty">Bu hafta için ödeme yok</div>'}`}
 
@@ -1403,7 +1418,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.09';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.12';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
