@@ -12,6 +12,12 @@
 
 /* 8.11 başlık satırı taşma */
 h2:has(> div){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+
+/* 8.13 Toplam/Ödenen borç: alt alta, etiket solda tutar sağda */
+.hero2 .hstats{display:flex!important;flex-direction:column;gap:6px;margin-top:10px}
+.hero2 .hstats>div{display:block;min-width:0;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08)}
+.hero2 .hstats small{display:block;white-space:nowrap;font-size:12px}
+.hero2 .hstats b{display:block;white-space:nowrap;overflow:visible;font-size:clamp(12px,3.4vw,14px);text-align:left;font-variant-numeric:tabular-nums;margin-top:2px}
 </style><style>html.booting #app{visibility:hidden}
 #bootsplash{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:#f4f1ea;color:#1d2a26;font:600 22px system-ui,-apple-system,sans-serif}
 @media(prefers-color-scheme:dark){#bootsplash{background:#0d1017;color:#eef1f6}}</style>
@@ -1418,7 +1424,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.12';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.13';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
