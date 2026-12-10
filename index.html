@@ -1425,7 +1425,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.22';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.25';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -1719,7 +1719,7 @@ const hesap=`<div class=card><h2>Hesap ve Yedek</h2>
 <div class=row><span>Son bulut yedeği</span><span class=n>${localStorage.getItem('bt_cloud_last_backup')?f(+localStorage.getItem('bt_cloud_last_backup')):'Henüz alınmadı'}</span></div>
 <button class=add style="margin-top:8px;width:100%" onclick="cloudManualBackup()">☁️ Buluta yedekle</button>
 <div class=row><span>Son manuel yedek</span><span class=n>${M.lb?f(M.lb):'Henüz alınmadı'}</span></div>
-<div class=row style="gap:8px;margin-top:12px"><button class=add style="flex:1" onclick="bak()">Yedeği indir</button><label class=add style="flex:1;text-align:center">Yedeği yükle<input type=file accept=".json,application/json" hidden onchange="rst(this.files[0])"></label></div>
+<div class=row style="gap:8px;margin-top:12px"><button class=add style="flex:1" onclick="bak()">Yedeği indir</button><label class=add style="flex:1;text-align:center">Yedeği yükle<input type=file accept=".json,application/json" hidden onchange="rst(this.files[0])"></label></div><div class=row style="gap:8px;margin-top:8px"><label class=add style="flex:1;text-align:center">Öneri ekle<input type=file accept=".json,application/json" hidden onchange="pvPick(this.files[0]);this.value=null"></label></div>
 <details class=more><summary>Gelişmiş yedek seçenekleri</summary>
  <div class=row style="margin-top:8px"><span>Girişte otomatik kopya</span>${tb(M.auto!==false,"M.auto=M.auto===false?true:false;sm();autoBak();draw()")}</div>
  <div class=mut style="font-size:12px;margin-top:6px">Otomatik kopya: ${f(M.la)}</div>
@@ -1788,7 +1788,7 @@ function sm(){try{localStorage.setItem('butce_meta',JSON.stringify(M))}catch(e){
 const $=id=>document.getElementById(id);
 const toast=m=>{try{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}catch(e){}};
 const ask=(m,f)=>{$('omsg').textContent=m;$('ovl').style.display='flex';$('oyes').onclick=()=>{$('ovl').style.display='none';f()}};
-const norm=x=>{x.ex=x.ex||[];x.subs=x.subs||{};x.fixed=x.fixed||[];x.hlog=x.hlog||{};(x.debts||[]).forEach((d,i)=>{if(!d.id)d.id='dt'+Math.random().toString(36).slice(2,8)+i});(x.ex||[]).forEach(e=>{if(e.ds&&!(x.debts||[]).some(q=>q.id==e.ds)){const q=(x.debts||[]).find(q=>q.name==e.ds);if(q)e.ds=q.id}});x.debts=x.debts||[];x.ibans=x.ibans||{};x.bills=x.bills||[];x.billPaid=x.billPaid||{};x.ntIco=x.ntIco||{};x.customNotifs=x.customNotifs||[];x.limits=x.limits||{};x.docs=x.docs||[];x.recv=x.recv||[];if(!x.docCatsV){x.docCats=DOCC.concat((x.docCats||[]).filter(c=>!DOCC.includes(c)));x.docCatsV=1}x.docCats=x.docCats||[];if(!x.docBankV){x.docBank=x.docCats.filter(c=>/banka/i.test(c));x.docs.forEach(d=>{if(!x.docBank.includes(d.cat))d.bank=''});x.docBankV=1}x.docBank=x.docBank||[];if(!x.cats.some(c=>c.includes('Fatura')))x.cats.push('🧾 Fatura');
+const norm=x=>{x.ex=x.ex||[];x.ex.forEach(e=>{if(e&&!e.aid)e.aid='em'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)});x.subs=x.subs||{};x.fixed=x.fixed||[];x.hlog=x.hlog||{};(x.debts||[]).forEach((d,i)=>{if(!d.id)d.id='dt'+Math.random().toString(36).slice(2,8)+i});(x.ex||[]).forEach(e=>{if(e.ds&&!(x.debts||[]).some(q=>q.id==e.ds)){const q=(x.debts||[]).find(q=>q.name==e.ds);if(q)e.ds=q.id}});x.debts=x.debts||[];x.ibans=x.ibans||{};x.bills=x.bills||[];x.billPaid=x.billPaid||{};x.ntIco=x.ntIco||{};x.customNotifs=x.customNotifs||[];x.limits=x.limits||{};x.docs=x.docs||[];x.recv=x.recv||[];if(!x.docCatsV){x.docCats=DOCC.concat((x.docCats||[]).filter(c=>!DOCC.includes(c)));x.docCatsV=1}x.docCats=x.docCats||[];if(!x.docBankV){x.docBank=x.docCats.filter(c=>/banka/i.test(c));x.docs.forEach(d=>{if(!x.docBank.includes(d.cat))d.bank=''});x.docBankV=1}x.docBank=x.docBank||[];if(!x.cats.some(c=>c.includes('Fatura')))x.cats.push('🧾 Fatura');
 let cmi0=x.m.findIndex(m=>{const d0=wd(m.w[0]);return d0.getFullYear()==t0.getFullYear()&&d0.getMonth()==t0.getMonth()});if(cmi0<0)cmi0=0;
 x.cats=x.cats&&x.cats.length?x.cats:['⛽ Benzin','🚬 Sigara','🍽 Yemek','🛒 Market','📌 Diğer'];x.dcats=x.dcats&&x.dcats.length?x.dcats:['🏦 Kredi','💳 Kredi Kartı','🧾 Fatura','🏠 Kira','👤 Kişisel','📌 Diğer'];let n=0;
 for(let mi=0;mi<cmi0;mi++){x.bills.forEach(b=>{const key=b.id+'_'+ymOf(mi),inst=x.billPaid[key];if(inst&&!inst.paid){delete x.billPaid[key];n++}})}
@@ -1806,6 +1806,104 @@ if(/ \(devir\)$/.test(p[0]||'')){p[0]=p[0].replace(/ \(devir\)$/,'');if(!p[9])p[
 x.debts.forEach(d=>{if(!d.cat){d.cat=guess(d.name);n++}});
 (x.ex||[]).forEach(e=>{if(e.ts&&!e.d){e.d=bizISO(e.ts);n++}});return n};
 const ld=x=>{if(!x||!Array.isArray(x.m)||!x.m.length)throw 0;const im=x._imgs;delete x._imgs;if(!x.docs&&S.docs)x.docs=S.docs;if(!x.docCats&&S.docCats){x.docCats=S.docCats;x.docCatsV=S.docCatsV;x.docBank=S.docBank;x.docBankV=S.docBankV}S=x;if(im){DC={};Object.entries(im).forEach(([k,v])=>idbPut(k,v))}const n=norm(S);ensureRange();rollOver();genBills();save();draw(1);toast(n?`Yedek yüklendi, ${n} ödemenin kategorisi otomatik algılandı`:'Yedek yüklendi')};
+/* 8.24 öneri ekle: öneri dosyasını oku, farkları göster, değerleri düzenle, onaylananı uygula ve buluta yedekle */
+const PV_SET={cats:'Kategoriler',dcats:'Borç kategorileri',ibans:'Hesap bilgileri',customNotifs:'Özel bildirimler',fixed:'Sabit harcamalar',limits:'Limitler',subs:'Alt kategoriler'};
+const PV_LIST={
+ debts:{k:x=>x.id,d:x=>`${x.name} · ${F(x.amount)}`,l:'Borç',ef:[['name','Ad','t'],['amount','Tutar','n']]},
+ bills:{k:x=>x.id,d:x=>`${x.name} · ${F(x.amount)} · ${x.day||'-'}. gün`,l:'Fatura',ef:[['name','Ad','t'],['amount','Tutar','n'],['day','Gün','n']]},
+ recv:{k:x=>x.name+'|'+x.date+'|'+x.amount,d:x=>`${x.name} · ${F(x.amount)} · ${x.date||'-'}`,l:'Alacak',ef:[['name','Ad','t'],['amount','Tutar','n'],['date','Tarih','t'],['note','Not','t']]},
+ ex:{k:x=>x.aid||null,d:x=>`${x.c} · ${F(x.a)} · ${x.d}`,l:'Harcama',ef:[['c','Kategori','t'],['a','Tutar','n'],['d','Tarih','t'],['n','Not','t']]}
+};
+const PV_ITEM_EF=[[0,'Ad','t'],[1,'Tarih','t'],[2,'Tutar','n']];
+function pvId(){return 'em'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+const pvCl=x=>JSON.parse(JSON.stringify(x));
+const pvEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const pvEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pvShort=l=>String(l).split('  (')[0];
+const pvKeys=(arr,k)=>{const seen={};return arr.map(x=>{const b=k(x)??('c:'+JSON.stringify(x));seen[b]=(seen[b]||0)+1;return b+'#'+seen[b]})};
+const pvIdx=st=>{const mp={};(st.m||[]).forEach(m=>m.w.forEach(w=>w[2].forEach(it=>{mp[it[13]]={label:w[0],it}})));return mp};
+const pvWeekOf=(st,label)=>{for(const m of (st.m||[]))for(const w of m.w)if(w[0]===label)return w;return null};
+const pvRemoveItem=(dr,id)=>{for(const m of dr.m)for(const w of m.w)w[2]=w[2].filter(x=>String(x[13])!==String(id))};
+const pvItemChg=(o,n,oL,nL)=>{const c=[];if(oL!==nL)c.push(`hafta: ${pvShort(oL)} → ${pvShort(nL)}`);if(o[0]!==n[0])c.push(`ad: ${o[0]} → ${n[0]}`);if(o[1]!==n[1])c.push(`tarih: ${o[1]||'-'} → ${n[1]||'-'}`);if(+o[2]!==+n[2])c.push(`tutar: ${F(o[2])} → ${F(n[2])}`);if(+o[6]!==+n[6])c.push(`ödenen: ${F(o[6])} → ${F(n[6])}`);if(o[5]!==n[5])c.push(`kategori: ${o[5]} → ${n[5]}`);return c.join(', ')||'diğer alanlar'};
+
+function pvDiff(cur,nxt){
+ const ops=[];
+ nxt=pvCl(nxt);
+ // öneri harcamalarına kimlik: aynı içerikli mevcut kayıttan al, yoksa yeni üret
+ const usedAid=new Set((nxt.ex||[]).map(e=>e.aid).filter(Boolean));const curEx=cur.ex||[];
+ (nxt.ex||[]).forEach(e=>{if(e.aid)return;const m=curEx.find(c=>c.aid&&!usedAid.has(c.aid)&&c.c===e.c&&+c.a===+e.a&&c.d===e.d&&(c.n||'')===(e.n||''));
+  if(m){e.aid=m.aid;usedAid.add(m.aid)}else e.aid=pvId()});
+ // hafta maaşları
+ (nxt.m||[]).forEach(m=>m.w.forEach(w=>{const cw=pvWeekOf(cur,w[0]);if(!cw||+cw[1]===+w[1])return;
+  const op={v:{n:w[1]},ef:[['n','Maaş','n']],dfn:v=>`Maaş (${pvShort(w[0])}): ${F(cw[1])} → ${F(v.n)}`,a:(dr,o)=>{const x=pvWeekOf(dr,w[0]);if(!x)return false;x[1]=+o.v.n||0}};
+  op.d=op.dfn(op.v);ops.push(op)}));
+ // haftalardaki kalemler (kimlik: 13. alan)
+ const ci=pvIdx(cur),ni=pvIdx(nxt);
+ Object.keys(ni).forEach(id=>{const n=ni[id],c=ci[id];
+  if(c&&pvEq(c.it,n.it))return;
+  if(!c){const op={v:pvCl(n.it),ef:PV_ITEM_EF,dfn:v=>`Eklenecek: ${v[0]} · ${v[1]||'-'} · ${F(v[2])} (${pvShort(n.label)})`,a:(dr,o)=>{const w=pvWeekOf(dr,n.label);if(!w)return false;w[2].push(pvCl(o.v))}};op.d=op.dfn(op.v);ops.push(op);return}
+  const op={v:pvCl(n.it),ef:PV_ITEM_EF,dfn:v=>`Değişecek: ${v[0]} — ${pvItemChg(c.it,v,c.label,n.label)}`,a:(dr,o)=>{if(!pvWeekOf(dr,n.label))return false;pvRemoveItem(dr,id);pvWeekOf(dr,n.label)[2].push(pvCl(o.v))}};op.d=op.dfn(op.v);ops.push(op);
+ });
+ Object.keys(ci).forEach(id=>{if(ni[id])return;const c=ci[id];
+  ops.push({d:`Silinecek: ${c.it[0]} · ${c.it[1]||'-'} · ${F(c.it[2])}`,a:dr=>pvRemoveItem(dr,id)})});
+ // listeler
+ Object.keys(PV_LIST).forEach(sec=>{const L=PV_LIST[sec];const cl=cur[sec]||[],nl=nxt[sec]||[];
+  const ck=pvKeys(cl,L.k),nk=pvKeys(nl,L.k);
+  const cm=new Map(ck.map((key,i)=>[key,cl[i]])),nm=new Map(nk.map((key,i)=>[key,nl[i]]));
+  nl.forEach((x,i)=>{const key=nk[i],c=cm.get(key);
+   if(!c){const op={v:pvCl(x),ef:L.ef,dfn:v=>`Eklenecek ${L.l}: ${L.d(v)}`,a:(dr,o)=>{(dr[sec]=dr[sec]||[]).push(pvCl(o.v))}};op.d=op.dfn(op.v);ops.push(op)}
+   else if(!pvEq(c,x)){const op={v:pvCl(x),ef:L.ef,dfn:v=>`Değişecek ${L.l}: ${L.d(v)}`,a:(dr,o)=>{const arr=dr[sec]=dr[sec]||[];const j=pvKeys(arr,L.k).indexOf(key);if(j>=0)arr[j]=pvCl(o.v);else arr.push(pvCl(o.v))}};op.d=op.dfn(op.v);ops.push(op)}
+  });
+  cl.forEach((x,i)=>{const key=ck[i];if(!nm.has(key))ops.push({d:`Silinecek ${L.l}: ${L.d(x)}`,a:dr=>{const arr=dr[sec]||[];const j=pvKeys(arr,L.k).indexOf(key);if(j>=0)arr.splice(j,1)}})});
+ });
+ // ayarlar (tüm alan değişir)
+ Object.keys(PV_SET).forEach(key=>{if(nxt[key]!==undefined&&!pvEq(cur[key],nxt[key]))ops.push({d:`Ayar: ${PV_SET[key]}`,a:dr=>{dr[key]=pvCl(nxt[key])}})});
+ return ops;
+}
+
+function pvApply(ops,sel){
+ const dr=pvCl(S);let fail=0;
+ ops.forEach((o,i)=>{if(sel[i]&&o.a(dr,o)===false)fail++});
+ S=dr;
+ try{if(typeof norm==='function')norm(S);if(typeof ensureRange==='function')ensureRange();if(typeof rollOver==='function')rollOver();if(typeof genBills==='function')genBills()}catch(e){}
+ try{if(typeof cloudBackupTimer!=='undefined'&&cloudBackupTimer){clearTimeout(cloudBackupTimer);cloudBackupTimer=null}}catch(e){}
+ save();draw();
+ return fail;
+}
+
+async function pvCloud(){
+ if(typeof cloudUploadBackup!=='function'||typeof cloudToken==='undefined'||!cloudToken||cloudOffline){toast('Yerel olarak kaydedildi. Buluta yedeklemek için giriş yapmalısın');return false}
+ toast('Buluta yedekleniyor…');
+ const b0=localStorage.getItem('bt_cloud_last_backup');
+ await cloudUploadBackup();
+ const ok=localStorage.getItem('bt_cloud_last_backup')!==b0;
+ toast(ok?'Buluta yedeklendi ✓':'Buluta yedeklenemedi');
+ draw();
+ return ok;
+}
+
+function pvPick(f){if(!f)return;const r=new FileReader();r.onload=()=>{let x;try{x=JSON.parse(r.result)}catch(e){x=null}if(!x||!Array.isArray(x.m)||!x.m.length){toast('Geçersiz öneri dosyası');return}pvShow(pvDiff(S,x))};r.readAsText(f)}
+
+function pvShow(ops){
+ const old=document.getElementById('pvo');if(old)old.remove();
+ const o=document.createElement('div');o.id='pvo';
+ o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998;display:flex;align-items:flex-end;justify-content:center';
+ const inp=(i,key,label,type,val)=>`<label style="flex:1;min-width:110px;font-size:11px;opacity:.8">${label}<input data-o="${i}" data-k="${pvEsc(key)}" data-t="${type}" value="${pvEsc(val==null?'':val)}" style="width:100%;font-size:13px;padding:4px 6px;margin-top:2px"></label>`;
+ const rows=ops.length?ops.map((op,i)=>{
+   const ef=op.ef?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${op.ef.map(([k,l,t])=>inp(i,k,l,t,op.v[k])).join('')}</div>`:'';
+   return `<div style="border-bottom:1px solid #2a2f3a;font-size:13px"><div style="display:flex;gap:8px;align-items:center;padding:8px 0"><input type=checkbox data-i="${i}" checked style="flex:none"><span data-tg="${i}" style="flex:1;cursor:pointer;min-width:0">${pvEsc(op.d)} <span style="opacity:.6">▸</span></span></div>${op.ef?`<div id="pvb${i}" style="display:none;padding:0 0 10px 26px">${ef}</div>`:''}</div>`}).join(''):'<div class=mut>Fark yok. Öneri mevcut verilerle aynı.</div>';
+ o.innerHTML=`<div style="background:var(--card,#1a1d26);color:inherit;width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px"><h2 style="margin:0 0 4px">Öneri farkları (${ops.length})</h2><div class=mut style="font-size:12px;margin-bottom:8px">Değerleri düzenleyebilirsin. İşaretli değişiklikler uygulanır, işaretini kaldırdıkların uygulanmaz.</div>${rows}<div class=row style="gap:8px;margin-top:12px"><button class=add style="flex:1" id=pvx>Vazgeç</button><button class=add style="flex:1" id=pvy>Onayla ve aktar</button></div></div>`;
+ document.body.appendChild(o);
+ o.querySelectorAll('input[data-o]').forEach(el=>el.addEventListener('input',()=>{
+   const i=+el.dataset.o,op=ops[i],k=el.dataset.k;
+   op.v[k]=el.dataset.t==='n'?(+el.value||0):el.value;
+   if(op.dfn){op.d=op.dfn(op.v);const sp=o.querySelector('[data-tg="'+i+'"]');if(sp)sp.firstChild.textContent=op.d+' '}
+ }));
+ o.querySelectorAll('[data-tg]').forEach(sp=>sp.addEventListener('click',()=>{const i=sp.dataset.tg;const b=o.querySelector('#pvb'+i);if(!b)return;const open=b.style.display==='none';b.style.display=open?'block':'none';sp.lastElementChild.textContent=open?'▾':'▸'}));
+ o.querySelector('#pvx').onclick=()=>o.remove();
+ o.querySelector('#pvy').onclick=async()=>{const sel=[...o.querySelectorAll('input[data-i]')].map(c=>c.checked);const cnt=sel.filter(Boolean).length;if(!cnt){toast('Hiçbir değişiklik seçili değil');return}o.remove();const fail=pvApply(ops,sel);toast(cnt+' değişiklik uygulandı'+(fail?` (${fail} tanesi hedef hafta bulunamadığı için atlandı)`:''));await pvCloud()};
+}
+
 const rst=f=>{if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);ask('Mevcut veriler yedekle değiştirilsin mi?',()=>ld(x))}catch(e){toast('Geçersiz yedek dosyası')}};r.readAsText(f)};
 const bt=m=>{const t=$('bt');if(m=='g'){t.value=JSON.stringify(S);t.select()}else if(m=='c'){t.select();try{document.execCommand('copy');if(navigator.clipboard)navigator.clipboard.writeText(t.value).catch(()=>{});M.lb=Date.now();sm();toast('Kopyalandı')}catch(e){toast('Metni seçip elle kopyala')}}else{try{const x=JSON.parse(t.value);ask('Mevcut veriler yapıştırılan yedekle değiştirilsin mi?',()=>ld(x))}catch(e){toast('Geçersiz yedek metni')}}};
 const autoBak=()=>{if(M.auto===false)return;try{const today=iso(T());if(M.lad==today&&localStorage.getItem('butce_auto'))return;localStorage.setItem('butce_auto',JSON.stringify(S));M.la=Date.now();M.lad=today;sm()}catch(e){}};
