@@ -540,10 +540,10 @@ function akCalBody(){
    const bl=billsFor(mi,wi),blh=bl.filter(b=>!b.inst.susp).map(akBillRow).join('');
    const wt=akWt(w)+bl.reduce((s,b)=>s+(+b.inst.amount||0),0);
    const wp=w[2].reduce((s,p)=>s+akPaidOf(p),0)+bl.reduce((s,b)=>s+(b.inst.paid?(+b.inst.amount||0):0),0);
-   const done=wt>0&&wp>=wt;
+   /* 8.22 takvim: hafta alacakları düşülür */ const rc=recvWeekAmt(w);const done=wt>0&&wp+rc>=wt;
    return `<section class="tl-week ${done?'done':''} ${cw&&cw.mi==mi&&cw.wi==wi?'cur':''}"><span class=tl-dot></span>
-     <div class=tl-head><div><small>${w[0].split('(')[0].trim()}</small><b>${fdShort(iso(wd(w)))}</b></div><div class=tl-sum><b class=num>${F(wt)}</b><div class=tl-pp><span class=tl-pg>● ödenen ${F(wp)}</span><span class=tl-pr>● kalan ${F(Math.max(0,wt-wp))}</span></div></div></div>
-     <div class=tl-sal>Maaş ${+w[1]?F(w[1]):'girilmedi'}</div>
+     <div class=tl-head><div><small>${w[0].split('(')[0].trim()}</small><b>${fdShort(iso(wd(w)))}</b></div><div class=tl-sum><b class=num>${F(wt)}</b><div class=tl-pp><span class=tl-pg>● ödenen ${F(wp)}</span><span class=tl-pr>● kalan ${F(Math.max(0,wt-wp-rc))}</span></div></div></div>
+     <div class=tl-sal>Maaş ${+w[1]?F(w[1]):'girilmedi'}${rc>0?` · Alacak düşüldü: ${F(rc)}`:''}</div>
      <div class=list>${pay||'<div class=empty>Ödeme yok</div>'}${blh?`<div class=lsub>Faturalar</div>${blh}`:''}</div></section>`}).join('');
  return akSwitch()+`<div class=mhead><button class=nav-arrow onclick="akMon(-1)">‹</button><b>${AK_LM[+ym.slice(5)-1]} ${ym.slice(0,4)}</b><button class=nav-arrow onclick="akMon(1)">›</button></div>
  <div class=mtot><div class=mt-cell><small>Toplam ödeme</small><b class=num>${F(T.tot)}</b></div><div class=mt-cell><small>Ödenen</small><b class=num style="color:var(--good)">${F(T.paid)}</b></div><div class=mt-cell><small>Kalan</small><b class=num>${F(T.left)}</b></div></div>
@@ -1425,7 +1425,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.21';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.22';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
