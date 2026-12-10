@@ -1,6 +1,6 @@
 // Servis çalışanı: sayfa her zaman sunucudan en güncel haliyle gelir,
 // internet yoksa son kaydedilen kopya kullanılır.
-const CACHE = 'butce-8.25';
+const CACHE = 'butce-8.26';
 
 self.addEventListener('install', () => self.skipWaiting());
 
