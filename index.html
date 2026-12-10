@@ -1425,7 +1425,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.20';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.21';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -2242,7 +2242,7 @@ let RV=null;
 const recvTotal=()=>S.recv.reduce((s,r)=>s+(r.paid?0:+r.amount||0),0);
 const recvCard=()=>{const l=S.recv.map((r,i)=>({...r,i})),open=l.filter(r=>!r.paid);
 return `<h1 style="margin-top:16px">Alacaklar</h1><div class=card><div class=mut>Sana borcu olanlar (ödenmemiş)</div><div class="big" style="color:var(--acc)">${F(recvTotal())}</div><div class=mut>${open.length} açık kalem</div></div>`+
-(l.length?l.map(r=>`<div class="card p ${r.paid?'ok':''}" style="display:grid;grid-template-columns:auto 1fr 88px 34px;padding:10px 12px;cursor:pointer" onclick="openRecvP(${r.i})"><button class=chk onclick="event.stopPropagation();toggleRecv(${r.i})">${r.paid?'✓':''}</button><span>${E(r.name)}${(r.date||r.note)?`<div class=mut>${r.date?new Date(r.date+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):''}${(r.date&&r.note)?' · ':''}${E(r.note||'')}</div>`:''}</span><span class=n style="text-align:right">${F(r.amount)}</span><button class=x onclick="event.stopPropagation();delRecv(${r.i})">×</button></div>`).join(''):'<div class=mut style="margin:6px 4px">Henüz alacak eklenmedi</div>')+
+(l.length?l.map(r=>`<div class="card p ${r.paid?'ok':''}" style="display:grid;grid-template-columns:auto 1fr 88px 34px;padding:10px 12px;cursor:pointer" onclick="openRecvP(${r.i})"><button class=chk onclick="event.stopPropagation();toggleRecv(${r.i})">${r.paid?'✓':''}</button><span>${E(r.name)}${(r.date||r.note)?`<div class=mut>${r.date?new Date(r.date+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'}):''}${(r.date&&r.note)?' · ':''}${E(r.note||'')}${(r.date&&!recvInWeeks(r))?'<div style="color:var(--bad);font-size:12px">⚠ Bu tarihe denk gelen hafta yok, yılı kontrol edin</div>':''}</div>`:''}</span><span class=n style="text-align:right">${F(r.amount)}</span><button class=x onclick="event.stopPropagation();delRecv(${r.i})">×</button></div>`).join(''):'<div class=mut style="margin:6px 4px">Henüz alacak eklenmedi</div>')+
 '<button class=add style="margin-top:6px" onclick="openRecvP(null)">+ Alacak ekle</button>';};
 const openRecvP=idx=>{RV=idx;const r=idx!=null?S.recv[idx]:{name:'',amount:'',date:iso(t0),note:''};
 let o=document.getElementById('rvovl');
@@ -2606,6 +2606,7 @@ const WBM=new Map();let OPENW=null;
 const wbFill=()=>{WBM.clear();OPENW=null;outer:for(const m of S.m)for(const w of m.w)if(!isClosed(w)){OPENW=w;break outer}
 S.m.forEach((m,mi)=>S.bills.forEach(b=>{const inst=S.billPaid[b.id+'_'+ymOf(mi)];if(!inst)return;let w=m.w[billWI(mi,b.day)];if(!w)return;if(!inst.paid&&isClosed(w)&&OPENW)w=OPENW;const o=WBM.get(w)||{rem:0,tot:0},a=+inst.amount||0;o.tot+=a;if(!inst.paid)o.rem+=a;WBM.set(w,o)}))};
 const bRem=w=>(WBM.get(w)||{rem:0}).rem,bTot=w=>(WBM.get(w)||{tot:0}).tot;
+const recvInWeeks=r=>{const d=recvEff(r);if(!d)return true;return S.m.some(m=>m.w.some(w=>{const s=wkIso(w);if(!s)return false;const e=new Date(s+'T00:00');e.setDate(e.getDate()+7);return d>=s&&d<iso(e)}))};
 const recvEff=r=>(r.paid&&r.pdate&&r.date&&r.pdate<r.date)?null:(r.date||'');
 const recvWeekAmt=w=>{const s=wkIso(w);if(!s)return 0;const e=new Date(s+'T00:00');e.setDate(e.getDate()+7);const en=iso(e);return (S.recv||[]).reduce((a,r)=>{const d=recvEff(r);return (d&&d>=s&&d<en)?a+(+r.amount||0):a},0)};const kalanW=w=>Math.max(0,kalan(w)+bRem(w)-recvWeekAmt(w)),wtotW=w=>wtot(w)+bTot(w);
 const mkW=m=>m.w.reduce((s,w)=>s+kalanW(w),0),mtotW=m=>m.w.reduce((s,w)=>s+wtotW(w),0);
