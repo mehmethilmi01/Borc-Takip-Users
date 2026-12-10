@@ -1424,7 +1424,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.15';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.16';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -2309,12 +2309,13 @@ if(info.length<2)return null;
 dated.forEach(d=>{const tw=dayWeek(d.p[1]);const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
 const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWI(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
+let CRED=0;info.forEach(x=>{x.cred=0});(S.recv||[]).filter(r=>!r.paid&&(+r.amount||0)>0).forEach(r=>{const c=Math.round((+r.amount||0)*100);const dw=dayWeek(r.date||'');if(r.date&&dw<0)return;const wi=(dw>=0&&byWi[dw]!==undefined)?dw:info[0].wi;byWi[wi].cred+=c;CRED+=c});
 const sat=new Set();let rest=info.slice();
 for(let it=0;it<20;it++){rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
-const pool=info.reduce((s,x)=>s+x.tot,0)-[...sat].reduce((s,x)=>s+x.fixed,0),tg=pool/rest.length;const ns=rest.filter(x=>x.fixed>tg);if(!ns.length)break;ns.forEach(x=>sat.add(x))}
+const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>s+x.fixed,0)),tg=pool/rest.length;const ns=rest.filter(x=>x.fixed>tg);if(!ns.length)break;ns.forEach(x=>sat.add(x))}
 rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
-const pool=info.reduce((s,x)=>s+x.tot,0)-[...sat].reduce((s,x)=>s+x.fixed,0),base=Math.floor(pool/rest.length);let rm=pool-base*rest.length;
-rest.slice().sort((a,b)=>b.tot-a.tot).forEach(x=>{x.lv=base+(rm>0?1:0);if(rm>0)rm--});sat.forEach(x=>{x.lv=x.fixed});
+const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>s+x.fixed,0)),base=Math.floor(pool/rest.length);let rm=pool-base*rest.length;
+rest.slice().sort((a,b)=>b.tot-a.tot).forEach(x=>{x.lv=base+(rm>0?1:0);if(rm>0)rm--});sat.forEach(x=>{x.lv=x.fixed});info.forEach(x=>{x.lv+=x.cred||0});
 const src=info.filter(x=>x.tot>x.lv).map(x=>({x,ex:x.tot-x.lv})),dst=info.filter(x=>x.tot<x.lv).map(x=>({x,df:x.lv-x.tot}));
 src.forEach(s=>{dst.forEach(d=>{while(s.ex>0&&d.df>0){let x=Math.min(s.ex,d.df);const mv=s.x.mov.filter(y=>y.c>0);if(!mv.length){s.ex=0;break}
 const fit=mv.filter(y=>y.c<=x).sort((a,b)=>b.c-a.c)[0];
@@ -2322,10 +2323,10 @@ if(fit){ops.push({t:'move',p:fit.p,c:fit.c,from:s.x.wi,to:d.x.wi});x=fit.c;fit.c
 else{const y=mv.sort((a,b)=>a.c-b.c)[0];ops.push({t:'split',p:y.p,c:x,from:s.x.wi,to:d.x.wi});y.c-=x}
 s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x}})});
 info.forEach(x=>{x.after=x.before-x.out+x.inn});
-return {info,ops}};
+return {info,ops,cred:CRED}};
 const akEqOpen=mi=>{const pl=eqPlan(mi);if(!pl)return toast('Eşitlemek için en az 2 açık hafta gerekli');if(!pl.ops.length)return toast('Haftalar zaten dengeli');
-const rows=pl.info.map(x=>`<div class=row style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><div style="font-weight:600">${E(x.w[0].split('(')[0].trim())} · ${fdShort(iso(wd(x.w)))}</div></div><div class=num style="text-align:right"><span class=mut style="text-decoration:line-through">${F(x.before/100)}</span> → <b>${F(x.after/100)}</b></div></div>`).join('');
-akSheet(`<h3>Haftaları eşitle</h3><div class=mut style="margin-bottom:8px">Ödenmemiş TL ödemeler haftalar arasında kaydırılır, gerekirse bir ödeme ikiye bölünür. Ödenmiş, kısmen ödenmiş, dövizli kalemler ve kapanmış haftalar yerinde kalır. Faturalar da hesaba katılır; tarihlerine göre bulundukları haftada sabit kalır.</div>${rows}<div class=mut style="margin:10px 0">${pl.ops.length} taşıma yapılacak.</div><div style="display:flex;gap:8px"><button class=btn style="flex:2" onclick="akEqApply(${mi})">Eşitle</button><button class="btn ghost" style="flex:1" onclick="akClose()">Vazgeç</button></div>`)};
+const rows=pl.info.map(x=>`<div class=row style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><div style="font-weight:600">${E(x.w[0].split('(')[0].trim())} · ${fdShort(iso(wd(x.w)))}</div></div><div class=num style="text-align:right"><span class=mut style="text-decoration:line-through">${F((x.before-(x.cred||0))/100)}</span> → <b>${F((x.after-(x.cred||0))/100)}</b></div></div>`).join('');
+akSheet(`<h3>Haftaları eşitle</h3><div class=mut style="margin-bottom:8px">Ödenmemiş TL ödemeler haftalar arasında kaydırılır, gerekirse bir ödeme ikiye bölünür. Ödenmiş, kısmen ödenmiş, dövizli kalemler ve kapanmış haftalar yerinde kalır. Faturalar da hesaba katılır; tarihlerine göre bulundukları haftada sabit kalır.</div>${rows}<div class=mut style="margin:10px 0">${pl.cred>0?'<div class=mut style="margin-bottom:6px">Alacak '+F(pl.cred/100)+' düşüldü; kalan ödemeler haftalara eşit bölündü.</div>':''}${pl.ops.length} taşıma yapılacak.</div><div style="display:flex;gap:8px"><button class=btn style="flex:2" onclick="akEqApply(${mi})">Eşitle</button><button class="btn ghost" style="flex:1" onclick="akClose()">Vazgeç</button></div>`)};
 const akEqApply=mi=>{const pl=eqPlan(mi);if(!pl||!pl.ops.length){akClose();return toast('Haftalar zaten dengeli')}const snap=JSON.stringify(S),m=S.m[mi];
 pl.ops.forEach(o=>{const sa=m.w[o.from][2],da=m.w[o.to][2],dI=wkIso(m.w[o.to]);let np,amt;
 if(o.t=='move'){const k=sa.indexOf(o.p);if(k<0)return;sa.splice(k,1);np=o.p;amt=Math.round((+np[2]||0)*100)/100;if(dI&&!o.keep)np[1]=dI}
