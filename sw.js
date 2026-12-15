@@ -1,6 +1,6 @@
 // Servis çalışanı: önce sunucudan en güncel hali alınır; internet yoksa ya da
 // yavaşsa telefonda kayıtlı kopya açılır. Kayıtlı kopya sürüm değişince silinmez.
-const VER = '8.26';
+const VER = '8.28';
 const CACHE = 'butce-k2';
 const WAIT = 4000;
 const ROOT = new URL('./', self.location).href;
