@@ -236,7 +236,7 @@ const pickPop=(anchor,items,sel,onPick,clr)=>{document.querySelectorAll('.qkpop'
 const qkCat=i=>{cat=S.cats[i];csub=null;qkRefresh();const subs=subsOf(cat);if(!subs.length)return;pickPop(document.querySelectorAll('.qkc')[i],subs,csub,j=>{csub=j<0?null:subs[j];qkRefresh()})};
 const qkSet=j=>{const l=subsOf(cat);csub=(+j>=0&&l[+j])?l[+j]:null;qkRefresh()};
 const qkSave=()=>{const a=+QK.a;if(!a)return toast('Tutar gir');let tk=null;if(QK.src=='tc'){tk=tcTarget();if(!tk)return}ED.a=a;ED.n=(QK.note||'').trim();ED.d=iso(t0);ED.ds=null;ED.mp=QK.src=='mp';ED.ds=(QK.src&&QK.src!='mp'&&QK.src!='tc')?QK.src:null;ED.tb=tk;delete ED.src;QK.a='';QK.note='';QK.noteOpen=false;QK.src='';QK.tb=null;QK.srcOpen=false;const n0=S.ex.length;addEx();document.querySelectorAll('.qkin').forEach(i=>{i.value='';i.blur()});if(S.ex.length>n0)toast('Harcama eklendi · '+F(a))};
-const fixedNow=i=>{const f=(S.fixed||[])[i];if(!f)return;cat=f.c;csub=null;ED.a=+f.a;ED.n='';ED.d=iso(t0);ED.ds=f.ds||null;delete ED.src;ED.tb=null;const n0=S.ex.length;addEx();if(S.ex.length>n0)toast('Sabit harcama eklendi')};
+const fixedNow=i=>{const f=(S.fixed||[])[i];if(!f)return;let tk=null;if(QK.src=='tc'){tk=tcTarget();if(!tk)return}cat=f.c;csub=null;ED.a=+f.a;ED.n='';ED.d=iso(t0);ED.mp=QK.src=='mp';ED.ds=(QK.src&&QK.src!='mp'&&QK.src!='tc')?QK.src:null;ED.tb=tk;delete ED.src;QK.src='';QK.tb=null;QK.srcOpen=false;const n0=S.ex.length;addEx();if(S.ex.length>n0)toast('Sabit harcama eklendi')};
 const WK_DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const ensureKeep=()=>{if(!ADMIN)return;S.debts=S.debts||[];if(!S.debts.some(d=>d.id==='dAnne'))S.debts.push({id:'dAnne',name:'Annem',amount:0,cat:'🤝 Borç',paid:0,keep:1});S.debts.forEach(d=>{if(d.keep)d.paid=0})};
 const wkMon=()=>{const dw=(bt0.getDay()+6)%7;const m=new Date(bt0);m.setDate(bt0.getDate()-dw);return m};
@@ -1441,7 +1441,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.29';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.30';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -1759,7 +1759,7 @@ const takvim=`<div class=card><h2>Takvim ve Hafta</h2>
 const kat=`<div class=card><h2>Kategoriler</h2>
 <h3 style="margin:10px 0 2px">🛒 Harcama kategorileri</h3><div class=mut style="font-size:12px;margin-bottom:6px">Harcama ekranında çıkan kategoriler</div><div class=chips>${S.cats.map((c,i)=>`<span class=chip>${E(c)} <button class=x style="font-size:13px" onclick="editCat('cat',${i})">✎</button><button class=x style="font-size:13px" onclick="delCat(${i})">×</button></span>`).join('')}<button class=chip onclick="openCatP('cat',null)">+ Ekle</button></div>
 <h3 style="margin:14px 0 2px">💳 Borç ve ödeme kategorileri</h3><div class=mut style="font-size:12px;margin-bottom:6px">Tarihsiz borç ve ödeme ekranında çıkan kategoriler</div><div class=chips>${S.dcats.map((c,i)=>`<span class=chip>${E(c)} <button class=x style="font-size:13px" onclick="editCat('dcat',${i})">✎</button><button class=x style="font-size:13px" onclick="delDcat(${i})">×</button></span>`).join('')}<button class=chip onclick="openCatP('dcat',null)">+ Ekle</button></div>
-<h3 style="margin:14px 0 2px">📌 Sabit harcamalar</h3>${(S.fixed||[]).map((x,i)=>`<div class=row style="margin-top:6px"><span>${E(x.n||x.c)}${x.ds?' · 🤝 '+E(dName(x.ds)):''} <span class=mut>· ${F(x.a)}</span></span><button class=x onclick="openFixedP(${i})">✎</button><button class=x onclick="delFixed(${i})">×</button></div>`).join('')||'<div class=mut style="margin-top:6px">Henüz sabit harcama yok</div>'}
+<h3 style="margin:14px 0 2px">📌 Sabit harcamalar</h3>${(S.fixed||[]).map((x,i)=>`<div class=row style="margin-top:6px"><span>${E(x.n||x.c)} <span class=mut>· ${F(x.a)}</span></span><button class=x onclick="openFixedP(${i})">✎</button><button class=x onclick="delFixed(${i})">×</button></div>`).join('')||'<div class=mut style="margin-top:6px">Henüz sabit harcama yok</div>'}
 <button class=chip style="margin-top:8px" onclick="openFixedP()">+ Sabit harcama</button><h3 style="margin:14px 0 2px">🏍️ Motor bakım parçaları</h3><div class=mut style="font-size:12px;margin-bottom:6px">Motor bakım kaydında Değişti / Bakım seçiminde çıkan parçalar</div><div class=chips>${(motoPartsSync(),Object.keys(motoPartLbl)).map(k=>`<span class=chip>${E(motoPartLbl[k])}${S.motoParts[k]?` <button class=x style="font-size:13px" onclick="motorPartDel('${k}')">×</button>`:''}</span>`).join('')}<button class=chip onclick="motorPartAdd()">+ Parça ekle</button></div></div>`;
 const belge=`<div style="display:none"><h2>Belge Kategorileri</h2><div class=mut>Belgelerim'deki kategoriler. 🏦 işaretli olanlarda banka seçimi çıkar.</div><div class=chips style="margin-top:8px">${S.docCats.map((c,i)=>`<span class=chip>${E(c)}${ISB(c)?' 🏦':''} <button class=x style="font-size:13px" onclick="editDC(${i})">✎</button><button class=x style="font-size:13px" onclick="delDC(${i})">×</button></span>`).join('')}<button class=chip onclick="openDC(null)">+ Ekle</button></div></div>`;
 const limit=`<div class=card><h2>Aylık Harcama Limitleri</h2><div class=mut>Boş bırakırsan limit yok. %80'e gelince uyarır.</div>${S.cats.map((c,i)=>`<div class=row style="margin-top:6px"><span>${E(c)}</span><input class="in n" type=text inputmode=decimal placeholder="Limit" value="${S.limits[c]||''}" style="width:110px;text-align:right" onchange="setLim(${i},this.value)"></div>`).join('')}</div>`;
@@ -2109,23 +2109,20 @@ return `<div style="margin:6px 0"><div class=row><span>${c}</span><span class=n>
 const setLim=(i,v)=>{const c=S.cats[i];if(+v>0)S.limits[c]=+v;else delete S.limits[c];save();toast('Limit kaydedildi')};
 let SQ='';
 const searchCard=()=>`<div class=card><input autocomplete=off spellcheck=false id=sq class=in placeholder="🔍 Her yerde ara (harcama, ödeme, borç, belge)" value="${SQ.replace(/"/g,'&quot;')}" oninput="SQ=this.value;renderSearch()" style="width:100%"><div id=sres></div></div>`;
-const repChips=()=>{const l=S.fixed||[];return l.length?`<div class=mut style="margin-top:8px">⭐ Sabit harcamalar · tek dokunuşla bugüne ekle</div><div class=chips>${l.map((f,k)=>`<button class=chip onclick="repEx(${k})">${E(f.n||f.c)}${f.ds?' · 🤝 '+E(dName(f.ds)):''} · ${F(f.a)}</button>`).join('')}</div>`:''};
-const repEx=k=>{const f=(S.fixed||[])[k];if(!f)return;if(f.ds&&!dFind(f.ds))return toast('Tarihsiz borç bulunamadı');
- const snap=JSON.stringify(S);S.ex.push({d:iso(bt0),c:f.c,s:null,a:f.a,n:f.n||'',ts:Date.now(),ds:f.ds||undefined});if(f.ds)debtAdj(f.ds,f.a);save();draw();UNDO=snap;showUndo((f.n||f.c)+' eklendi')};
+const repChips=()=>{const l=S.fixed||[];return l.length?`<div class=mut style="margin-top:8px">⭐ Sabit harcamalar · tek dokunuşla bugüne ekle</div><div class=chips>${l.map((f,k)=>`<button class=chip onclick="repEx(${k})">${E(f.n||f.c)} · ${F(f.a)}</button>`).join('')}</div>`:''};
+const repEx=k=>{const f=(S.fixed||[])[k];if(!f)return;const snap=JSON.stringify(S),da=ED.a,dn=ED.n;cat=f.c;csub=null;ED.a=+f.a;ED.n=f.n||'';ED.d=iso(bt0);if(ED.src===undefined){ED.mp=false;ED.ds=null;ED.tb=null}const n0=S.ex.length;addEx();const ok=S.ex.length>n0;ED.a=da;ED.n=dn;if(ok){UNDO=snap;showUndo((f.n||f.c)+' eklendi')}};
 let FX=null;
-const openFixedP=i=>{const f=(i!=null)?(S.fixed||[])[i]:null;FX=f?{i,n:f.n||'',a:String(f.a),c:f.c,ds:f.ds||null}:{n:'',a:'',c:S.cats[0],ds:null};renderFxP()};
+const openFixedP=i=>{const f=(i!=null)?(S.fixed||[])[i]:null;FX=f?{i,n:f.n||'',a:String(f.a),c:f.c}:{n:'',a:'',c:S.cats[0]};renderFxP()};
 const renderFxP=()=>{let o=document.getElementById('fxovl');if(!o){o=document.createElement('div');o.id='fxovl';o.style.cssText='display:none;position:fixed;inset:0;background:#0008;z-index:60;align-items:center;justify-content:center;padding:20px';document.body.appendChild(o)}
  o.innerHTML=`<div class=card style="max-width:360px;margin:0;width:92%;max-height:88vh;overflow-y:auto"><h2 style="margin-bottom:8px">${FX.i!=null?'✎ Sabit harcamayı düzenle':'⭐ Sabit harcama'}</h2>
  <input autocomplete=off spellcheck=false id=fxn class=in placeholder="Ad (ör. Benzin)" value="${E(FX.n)}" oninput="FX.n=this.value" style="width:100%">
  <div class=chips style="margin-top:6px">${S.cats.map(c=>`<button class="chip ${c==FX.c?'on':''}" onclick="FX.c='${Q(c)}';renderFxP()">${E(c)}</button>`).join('')}</div>
  <input autocomplete=off spellcheck=false id=fxa class="in n" type=text inputmode=decimal placeholder="Tutar" value="${FX.a}" oninput="FX.a=this.value" style="width:100%;margin-top:6px">
- <button class=add onclick="fxDs(this)" style="text-align:left;margin-top:6px;border-style:solid">${FX.ds?'🤝 Kaynak: '+E(dName(FX.ds))+' · değiştir ›':'💳 Kaynak: kendi param · tarihsiz borçtan öde ›'}</button>
- <div class=row style="gap:8px;margin-top:10px"><button class=add onclick="closeFxP()">Vazgeç</button><button class=add style="color:var(--acc)" onclick="saveFxP()">Kaydet</button></div></div>`;
+  <div class=row style="gap:8px;margin-top:10px"><button class=add onclick="closeFxP()">Vazgeç</button><button class=add style="color:var(--acc)" onclick="saveFxP()">Kaydet</button></div></div>`;
  o.style.display='flex'};
-const fxDs=el=>dsrcMenu(el,FX.ds,v=>{FX.ds=v;renderFxP()});
 const closeFxP=()=>{const o=document.getElementById('fxovl');if(o)o.style.display='none';FX=null};
 const saveFxP=()=>{if(!FX)return;const a=+FX.a;if(!(a>0))return toast('Tutar gir');
- S.fixed=S.fixed||[];const fo={c:FX.c,n:(FX.n||'').trim(),a,ds:FX.ds||undefined},ed=FX.i!=null&&S.fixed[FX.i];if(ed)S.fixed[FX.i]=fo;else S.fixed.push(fo);save();closeFxP();draw();toast(ed?'Sabit harcama güncellendi':'Sabit harcama kaydedildi')};
+ S.fixed=S.fixed||[];const fo={c:FX.c,n:(FX.n||'').trim(),a},ed=FX.i!=null&&S.fixed[FX.i];if(ed)S.fixed[FX.i]=fo;else S.fixed.push(fo);save();closeFxP();draw();toast(ed?'Sabit harcama güncellendi':'Sabit harcama kaydedildi')};
 const delFixed=i=>ask('Bu sabit harcama silinsin mi?',()=>{S.fixed.splice(i,1);save();draw()});
 const sixMonths=()=>{const arr=[];for(let i=5;i>=0;i--){const d=new Date(bt0.getFullYear(),bt0.getMonth()-i,1),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),r=rngOfMonth(k);arr.push([k,sumR(r[0],r[1])])}
 const mx=Math.max(1,...arr.map(x=>x[1]));
