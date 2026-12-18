@@ -153,6 +153,7 @@ html,body{overscroll-behavior-y:contain}
 <input autocomplete=off spellcheck=false id=biname class=in style="width:100%;margin-top:6px" placeholder="Fatura adı (ör. Türk Telekom)">
 <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-top:8px"><input autocomplete=off spellcheck=false type=checkbox id=bifixed>Sabit tutar</label>
 <div class=row style="gap:6px;margin-top:4px"><input autocomplete=off spellcheck=false id=biamt class="in n" type=text inputmode=decimal placeholder="Tutar" style="width:48%"><label style="display:flex;align-items:center;gap:6px;font-size:13px">Her ayın <input autocomplete=off spellcheck=false id=biday class="in n" type=number min=1 max=28 style="width:55px;text-align:center">'i</label></div>
+<div class=mut style="font-size:11px;margin-top:4px">Fatura, bu günden sonraki ilk çarşamba haftasında (takvimde ve özette) görünür.</div>
 <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-top:10px"><input autocomplete=off spellcheck=false type=checkbox id=bitc>📱 Turkcell faturası (Turkcell ile ödenen harcamalar buna eklensin)</label>
 <div class=row style="gap:8px;margin-top:10px"><button class=add onclick="closeBillP()">Vazgeç</button><button class=add style="color:var(--acc)" onclick="saveBillP()">Kaydet</button></div></div></div>
 <div id=debtovl><div class=card style="max-width:360px;margin:0;width:92%"><button class=gear onclick="goSet('Kategoriler')" aria-label="Ayarlar">⚙️</button><h2 style="margin-bottom:8px">Tarihsiz Borç</h2><input autocomplete=off spellcheck=false id=dname class=in style="width:100%" placeholder="Borç adı">
@@ -454,7 +455,7 @@ function akFlowBody(){
  const atCur=!first||(first.mi==x.mi&&first.wi==x.wi);
  const w=x.w,items=[];let total=0,paid=0;
  w[2].forEach((p,pi)=>{total+=(+p[2]||0);paid+=akPaidOf(p);items.push({k:p[1]||'',h:akPayRow(x.mi,x.wi,pi,p),paid:!!p[3],nm:p[0]||'',d:p[1]||''})});
- const bl=billsFor(x.mi,x.wi),billItems=[];
+ const bl=billsFor(x.mi,x.wi,1),billItems=[];
  bl.forEach(b=>{if(b.inst.susp)return;const a=+b.inst.amount||0;total+=a;if(b.inst.paid)paid+=a;billItems.push({h:akBillRow(b),paid:!!b.inst.paid})});
  const left=kalanW(w),pct=total?Math.round(paid/total*100):0,C=2*Math.PI*50;
  const next=items.filter(i=>!i.paid).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'))[0];
@@ -1441,7 +1442,7 @@ function akSetBody(){
   ${adm?'<button class=ak-r2 onclick="openAdminUsers()"><span>👥 Kullanıcılar</span></button>':''}
   <button class=ak-r2 onclick="clr()"><span style="color:var(--bad)">Tüm verileri temizle</span></button>
  </div></div>`}
-const KEY='butce_v3';const VER='8.30';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
+const KEY='butce_v3';const VER='8.34';const NUM=s=>{let t=String(s==null?'':s).trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=parseFloat(t);return isFinite(v)?v:0};
 try{['butce_pre_update','butce_pre_ver','butce_auto_prev','butce_ver'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let CATC=['#1f6f5c','#c9752f','#7d5ba6','#b4402f','#2f6fb4','#a3852f','#5fae8c','#c94f7c','#4f8fc9','#8c6f4f'];
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -1605,6 +1606,8 @@ const monthLbl=k=>{const yy=+k.slice(0,4),mm=+k.slice(5,7);return new Date(yy,mm
 const ymOf=mi=>{const d=wd(S.m[mi].w[0]);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const billWI=(mi,day)=>{const y=wd(S.m[mi].w[0]).getFullYear(),mo=wd(S.m[mi].w[0]).getMonth(),td=new Date(y,mo,day);let wi=null;
 S.m[mi].w.forEach((w,j)=>{const dt=wd(w);if(dt<=td&&(wi==null||dt>wd(S.m[mi].w[wi])))wi=j});if(wi==null)wi=0;return wi};
+const billWS=(mi,day)=>{const y=wd(S.m[mi].w[0]).getFullYear(),mo=wd(S.m[mi].w[0]).getMonth(),td=new Date(y,mo,day);let wi=null;
+S.m[mi].w.forEach((w,j)=>{const dt=wd(w);if(dt>=td&&(wi==null||dt<wd(S.m[mi].w[wi])))wi=j});if(wi==null)wi=S.m[mi].w.length-1;return wi};
 const genBills=()=>{let ch=0;let cmi=S.m.findIndex(m=>{const d=wd(m.w[0]);return d.getFullYear()==t0.getFullYear()&&d.getMonth()==t0.getMonth()});if(cmi<0)cmi=0;S.bills.forEach(b=>{for(let mi=cmi;mi<S.m.length;mi++){const key=b.id+'_'+ymOf(mi);if(!S.billPaid[key]){S.billPaid[key]={amount:b.fixed?(+b.amount||0):0,paid:0};if(b.susp){const i=S.billPaid[key];i.sAmt=i.amount;i.amount=0;i.susp=1}ch++}}});if(ch)save()};
 const tm=e=>e.ts?new Date(e.ts).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'';
 let QD={n:'',c:'🏦 Kredi',d:iso(t0),a:'',t:'1',note:''};
@@ -1661,7 +1664,7 @@ S.m.forEach((m,mi)=>m.w.forEach((w,wi)=>{const d=wd(w),k=kalanW(w);
 if(t0.getDate()==1&&on('p6')){const cm=S.m.find(m=>m.w.length&&wd(m.w[0]).getMonth()==t0.getMonth());if(cm)out.push(['📊 Yeni ayın özetine bak',`tab='o';draw(1)`,'p6'])}
 S.m.forEach((m,mi)=>m.w.forEach((w,wi)=>{const d=wd(w),diff=Math.round((d-t0)/864e5);if(diff>=0&&diff<7&&!w[1]&&day==1&&new Date().getHours()>=10&&on('m1'))out.push(['💳 '+w[0].split('(')[0].trim()+' maaşı girilmemiş, bugün son gün',`cur=${mi};gw=${wi};tab='a';draw(1)`,`m1_${mi}_${wi}`]);
  const rem3=wtotW(w);if(diff>=0&&diff<7&&w[1]>0&&rem3>w[1]&&on('m3'))out.push(['⚠️ '+w[0].split('(')[0].trim()+' ödemeleri maaşı '+F(rem3-w[1])+' aşıyor',`cur=${mi};gw=${wi};tab='a';draw(1)`,`m3_${mi}_${wi}`])}));
-S.m.forEach((m,mi)=>{S.bills.forEach(b=>{const key=b.id+'_'+ymOf(mi),inst=S.billPaid[key];if(!inst||inst.paid||inst.susp)return;const y=wd(m.w[0]).getFullYear(),mo=wd(m.w[0]).getMonth(),due=new Date(y,mo,b.day),dd=Math.round((due-t0)/864e5);
+S.m.forEach((m,mi)=>{S.bills.forEach(b=>{const key=b.id+'_'+ymOf(mi),inst=S.billPaid[key];if(!inst||inst.paid||inst.susp)return;const y=wd(m.w[0]).getFullYear(),mo=wd(m.w[0]).getMonth(),due=wd(m.w[billWS(mi,b.day)]),dd=Math.round((due-t0)/864e5);
 if(dd==0&&on('pb1'))out.push(['🧾 Fatura ödeme günü: '+b.name+(inst.amount?' · '+F(inst.amount):''),`tab='o';draw(1)`,`pb1_${b.id}_${mi}`]);
 if(dd<0&&on('pb2'))out.push(['⚠️ Gecikmiş fatura: '+b.name+' · '+(-dd)+' gün geçti',`tab='o';draw(1)`,`pb2_${b.id}_${mi}`])})});
 if(on('h1')&&!S.ex.some(e=>e.d==iso(bt0)))out.push(['🧾 Bugünkü harcamalarını gir',`tab='h';per='g';hWeek=null;aNav=null;draw(1)`,'h1']);
@@ -2322,7 +2325,7 @@ m.w.forEach((w,wi)=>{if(isClosed(w))return;const x={wi,w,fixed:0,mov:[],tot:0,be
  info.push(x);byWi[wi]=x});
 if(info.length<2)return null;
 dated.forEach(d=>{const tw=dayWeek(d.p[1]);const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
-const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWI(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
+const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWS(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
 let CRED=0;info.forEach(x=>{x.cred=0});(S.recv||[]).filter(r=>(+r.amount||0)>0).forEach(r=>{const c=Math.round((+r.amount||0)*100);if(recvEff(r)===null)return;const dw=dayWeek(recvEff(r)||'');if(recvEff(r)&&dw<0)return;const wi=(dw>=0&&byWi[dw]!==undefined)?dw:info[0].wi;byWi[wi].cred+=c;CRED+=c});
 const sat=new Set();let rest=info.slice();
@@ -2618,15 +2621,15 @@ return `<div class=card><h2 style="display:flex;justify-content:space-between;al
 /* faturalar haftalık toplama dahil (ödenmemiş geçmiş faturalar açık haftaya devreder) */
 const WBM=new Map();let OPENW=null;
 const wbFill=()=>{WBM.clear();OPENW=null;outer:for(const m of S.m)for(const w of m.w)if(!isClosed(w)){OPENW=w;break outer}
-S.m.forEach((m,mi)=>S.bills.forEach(b=>{const inst=S.billPaid[b.id+'_'+ymOf(mi)];if(!inst)return;let w=m.w[billWI(mi,b.day)];if(!w)return;if(!inst.paid&&isClosed(w)&&OPENW)w=OPENW;const o=WBM.get(w)||{rem:0,tot:0},a=+inst.amount||0;o.tot+=a;if(!inst.paid)o.rem+=a;WBM.set(w,o)}))};
+S.m.forEach((m,mi)=>S.bills.forEach(b=>{const inst=S.billPaid[b.id+'_'+ymOf(mi)];if(!inst)return;let w=m.w[billWS(mi,b.day)];if(!w)return;if(!inst.paid&&isClosed(w)&&OPENW)w=OPENW;const o=WBM.get(w)||{rem:0,tot:0},a=+inst.amount||0;o.tot+=a;if(!inst.paid)o.rem+=a;WBM.set(w,o)}))};
 const bRem=w=>(WBM.get(w)||{rem:0}).rem,bTot=w=>(WBM.get(w)||{tot:0}).tot;
 const recvInWeeks=r=>{const d=recvEff(r);if(!d)return true;return S.m.some(m=>m.w.some(w=>{const s=wkIso(w);if(!s)return false;const e=new Date(s+'T00:00');e.setDate(e.getDate()+7);return d>=s&&d<iso(e)}))};
 const recvEff=r=>(r.paid&&r.pdate&&r.date&&r.pdate<r.date)?null:(r.date||'');
 const recvWeekAmt=w=>{const s=wkIso(w);if(!s)return 0;const e=new Date(s+'T00:00');e.setDate(e.getDate()+7);const en=iso(e);return (S.recv||[]).reduce((a,r)=>{const d=recvEff(r);return (d&&d>=s&&d<en)?a+(+r.amount||0):a},0)};const kalanW=w=>Math.max(0,kalan(w)+bRem(w)-recvWeekAmt(w)),wtotW=w=>wtot(w)+bTot(w);
 const mkW=m=>m.w.reduce((s,w)=>s+kalanW(w),0),mtotW=m=>m.w.reduce((s,w)=>s+wtotW(w),0);
-const billsFor=(mi,wi)=>{const w=S.m[mi].w[wi],out=[];S.m.forEach((m,mj)=>S.bills.forEach(b=>{const key=b.id+'_'+ymOf(mj),inst=S.billPaid[key];if(!inst)return;const tw=m.w[billWI(mj,b.day)],late=!inst.paid&&isClosed(tw)&&!!OPENW;if(late?(w===OPENW):(tw===w))out.push({b,key,inst,late})}));return out};
+const billsFor=(mi,wi,sh)=>{const w=S.m[mi].w[wi],out=[];S.m.forEach((m,mj)=>S.bills.forEach(b=>{const key=b.id+'_'+ymOf(mj),inst=S.billPaid[key];if(!inst)return;const tw=m.w[billWS(mj,b.day)],late=!inst.paid&&isClosed(tw)&&!!OPENW;if(late?(w===OPENW):(tw===w))out.push({b,key,inst,late})}));return out};
 const billRow=x=>`<div class="p ${x.inst.paid?'ok':''}"><button class=chk onclick="tgBill('${x.key}')">${x.inst.paid?'✓':''}</button><span>${billIco(x.b.cat)} ${E(x.b.name)}${x.late?' <span class=bad style="font-size:12px">· gecikmiş</span>':''}${blNote(x.inst)}</span><button class=billamt onclick="openBillAmt('${x.key}')">${x.inst.amount?F(x.inst.amount):'Tutar'}</button></div>`;
-const billRows=(mi,wi)=>{const l=billsFor(mi,wi).filter(x=>!x.inst.susp);return l.length?'<div class=lsub>Faturalar<span>'+l.filter(x=>x.inst.paid).length+'/'+l.length+' tamam</span></div>'+l.map(billRow).join(''):''};
+const billRows=(mi,wi)=>{const l=billsFor(mi,wi,1).filter(x=>!x.inst.susp);return l.length?'<div class=lsub>Faturalar<span>'+l.filter(x=>x.inst.paid).length+'/'+l.length+' tamam</span></div>'+l.map(billRow).join(''):''};
 /* uygulama açıkken kapanış saati geçince otomatik devir */
 setInterval(()=>{if(document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(new Date().getHours()!=NOW.getHours()){refreshClock();draw()}},60000);
 
