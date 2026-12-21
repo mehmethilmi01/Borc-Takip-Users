@@ -687,22 +687,59 @@ function akCatGroups(){const g={};
   x.t+=+p[2];x.o+=done?+p[2]:paidOf(p);if(done)x.np++;else{x.nl++;if(p[1]&&(!x.next||p[1]<x.next))x.next=p[1]}
   x.rows.push({k:p[1]||'',h:akPayRow(mi,wi,pi,p)});x.ps.push({mi,wi,pi,p})})));
  return Object.values(g).filter(x=>x.nl>0).sort((a,b)=>(a.next||'9').localeCompare(b.next||'9'))}
-function akGrpInfo(x){const rem=Math.max(0,x.t-x.o),cnt=x.np+x.nl;
- return {rem,l1:'Ödenen '+F(x.o)+' · Kalan '+F(rem),l2:cnt>1?(x.np+' taksit ödendi · '+x.nl+' taksit kaldı'):(x.nl+' ödeme kaldı')+(x.next?' · '+fdShort(x.next):'')}}
+/* ===== Taksit payları: bir ödemenin içinde başka aya ait tutar varsa p[18]'de [{m:ay, a:tutar, l:"7/15"}] olarak saklanır ===== */
+function segsOf(p,mi){const m={},fo=Array.isArray(p[18])?p[18]:[];let f=0;
+ fo.forEach(s=>{if(!s||s.m===mi||!(+s.a>0))return;f+=+s.a;const o=m[s.m]=m[s.m]||{a:0,l:''};o.a+=+s.a;if(!o.l&&s.l)o.l=s.l});
+ const own=Math.round(((+p[2]||0)-f)*100)/100;
+ if(own>0.005||!Object.keys(m).length){const o=m[mi]=m[mi]||{a:0,l:''};o.a+=Math.max(0,own);if(!o.l)o.l=p[16]||''}
+ return m}
+function segsSet(p,mi,m){const l=Object.keys(m).filter(k=>+k!==mi&&m[k].a>0.005).map(k=>({m:+k,a:Math.round(m[k].a*100)/100,l:m[k].l||''}));if(l.length)p[18]=l;else if(p.length>18)p[18]=null}
+function segsAdd(m,add){Object.keys(add||{}).forEach(k=>{const o=m[k]=m[k]||{a:0,l:''};o.a+=add[k].a;if(!o.l&&add[k].l)o.l=add[k].l})}
+function segsTake(p,mi,amt){const m=segsOf(p,mi),out={};let left=Math.round((+amt||0)*100)/100;
+ Object.keys(m).map(Number).sort((a,b)=>b-a).forEach(k=>{if(left<=0.004)return;const t=Math.min(m[k].a,left);if(!(t>0))return;out[k]={a:t,l:m[k].l};m[k].a-=t;left-=t});
+ if(left>0.004){const o=out[mi]=out[mi]||{a:0,l:p[16]||''};o.a+=left}
+ segsSet(p,mi,m);return out}
+function akMn(k){return String((S.m[k]||{}).t||'').split(' ')[0]}
+
+function akGrpInfo(x){const rem=Math.max(0,x.t-x.o),ms=akMonthsOf(x),np=ms.filter(m=>!(m.t-m.o>0.005)).length,nl=ms.length-np,cnt=ms.length;
+ return {rem,l1:'Ödenen '+F(x.o)+' · Kalan '+F(rem),l2:cnt>1?(np+' taksit ödendi · '+nl+' taksit kaldı'):(x.nl+' ödeme kaldı')+(x.next?' · '+fdShort(x.next):'')}}
 function akPayEv(p){const pd=akPaidOf(p);if(!(pd>0)||!Array.isArray(p[11]))return [];const ev=[];let s=0;for(let i=p[11].length-1;i>=0&&s<pd-0.005;i--){ev.unshift(p[11][i]);s+=+p[11][i].a||0}return ev}
-function akMonthsOf(x){const g={};x.ps.forEach(o=>{const p=o.p,t=+p[2]||0,m=g[o.mi]=g[o.mi]||{mi:o.mi,t:0,o:0,n:0,ps:[]};m.t+=t;m.o+=Math.min(t,akPaidOf(p));m.n++;m.ps.push(o)});return Object.values(g).sort((a,b)=>a.mi-b.mi)}
-function akMonthCard(x,m){const rem=Math.max(0,m.t-m.o),done=!(rem>0.005),p0=m.ps[0].p,lb=p0[16]||akSerLbl(p0);
- return `<button class=debt onclick="akMonthOpen('${Q(x.n)}',${m.mi})"><div class=info><b>${E(S.m[m.mi].t)}${lb?' · '+E(lb):''}</b><small>Ödenen ${F(m.o)} · Toplam ${F(m.t)}<br>${m.n>1?m.n+' ödemede · ':''}${done?'✓ Ödendi':'Kalan '+F(rem)}</small><div class=bar><i style="width:${m.t?Math.round(m.o/m.t*100):0}%"></i></div></div><div class="rem num">${done?'✓':F(rem)}</div></button>`}
+/* Aylık taksitler: bir ödemenin içindeki her pay kendi ayına yazılır; ödenen tutar önce erken aya dağıtılır */
+function akMonthsOf(x){const g={},hb={};
+ x.ps.forEach(o=>{const p=o.p,sm=segsOf(p,o.mi);let left=Math.min(akPaidOf(p),+p[2]||0);
+  Object.keys(sm).map(Number).sort((a,b)=>a-b).forEach(k=>{const a=sm[k].a,al=Math.max(0,Math.min(a,left));left-=al;
+   const m=g[k]=g[k]||{mi:k,t:0,o:0,lb:'',own:[],ext:[],host:{}};m.t+=a;m.o+=al;if(!m.lb&&sm[k].l)m.lb=sm[k].l;
+   (k===o.mi?m.own:m.ext).push({o,a,al});
+   if(k!==o.mi){const h=hb[o.mi]=hb[o.mi]||{};const z=h[k]=h[k]||{a:0,al:0};z.a+=a;z.al+=al}})});
+ return Object.values(g).map(m=>{m.host=hb[m.mi]||{};m.t=Math.round(m.t*100)/100;m.o=Math.round(m.o*100)/100;return m}).sort((a,b)=>a.mi-b.mi)}
+function akMonthCard(x,m){const rem=Math.max(0,m.t-m.o),done=!(rem>0.005),lb=m.lb||(m.own[0]?akSerLbl(m.own[0].o.p):''),qn=Q(x.n);
+ const hk=Object.keys(m.host).map(Number).sort((a,b)=>a-b);
+ const hx=hk.map(k=>{const h=m.host[k],r=Math.max(0,h.a-h.al);return '<br><span style="font-size:12px;color:var(--accent)">↪ '+E(akMn(k))+' için '+(r>0.005?'kalan ödeme '+F(r):'ödendi '+F(h.a))+'</span>'}).join('');
+ return `<button class=debt onclick="akMonthOpen('${qn}',${m.mi})"><div class=info><b>${E(S.m[m.mi].t)}${lb?' · '+E(lb):''}</b><small>Toplam ${F(m.t)} · Ödenen ${F(m.o)}<br>${done?'✓ Ödendi':'Kalan '+F(rem)}${hx}</small><div class=bar><i style="width:${m.t?Math.round(m.o/m.t*100):0}%"></i></div></div><div class="rem num">${done?'✓':F(rem)}</div></button>`}
 function akMonthsBody(x){const ms=akMonthsOf(x),open=ms.filter(m=>m.t-m.o>0.005),done=ms.filter(m=>!(m.t-m.o>0.005));
  return (open.length?`<div class=sect><h2>Aylık taksitler</h2></div>${open.map(m=>akMonthCard(x,m)).join('')}`:'')+(done.length?`<div class=sect style="cursor:pointer" onclick="akSt.pm=!akSt.pm;draw()"><h2>Ödenen aylar (${done.length}) ${akSt.pm?'▾':'▸'}</h2></div>${akSt.pm?done.map(m=>akMonthCard(x,m)).join(''):''}`:'')}
+function akStat3(t,o,r){const c=r>0.005?'var(--bad)':'var(--good)';return `<div style="display:flex;gap:8px;text-align:center"><div style="flex:1"><div class=mut style="font-size:11px">Toplam</div><b class=num>${F(t)}</b></div><div style="flex:1"><div class=mut style="font-size:11px">Ödenen</div><b class=num>${F(o)}</b></div><div style="flex:1"><div class=mut style="font-size:11px">Kalan</div><b class=num style="color:${c}">${F(r)}</b></div></div>`}
 function akThisMonth(x){const ms=akMonthsOf(x),cm=blCm();let m=ms.find(o=>o.mi===cm),lb='Bu ay';if(!m){m=ms.find(o=>o.mi>cm&&o.t-o.o>0.005);lb='Sıradaki ay'}if(!m)return '';const rem=Math.max(0,m.t-m.o);
- return `<div style="margin-top:10px;font-size:13px"><b>${lb} (${E(S.m[m.mi].t)})</b> · ${rem>0.005?'kalan '+F(rem):'✓ ödendi'}<div class=mut style="font-size:12px">Ödenen ${F(m.o)} / Toplam ${F(m.t)}</div></div>`}
+ return `<div onclick="akMonthOpen('${Q(x.n)}',${m.mi})" style="margin-top:12px;padding:12px;border-radius:14px;background:var(--surface2);cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>${lb} · ${E(S.m[m.mi].t)}</b><span class=mut style="font-size:12px">Detay ›</span></div>${akStat3(m.t,m.o,rem)}</div>`}
+function akXp(k,name,mi){akSt.xp=akSt.xp||{};akSt.xp[k]=!akSt.xp[k];akMonthOpen(name,mi)}
 function akMonthOpen(name,mi){const x=akCatGroups().find(g=>g.n==name);if(!x){akClose();return}const m=akMonthsOf(x).find(o=>o.mi===mi);if(!m){akClose();return}
- const rem=Math.max(0,m.t-m.o);
- const rows=m.ps.slice().sort((a,b)=>String(a.p[1]||'~').localeCompare(String(b.p[1]||'~'))).map(o=>{const p=o.p,pd=akPaidOf(p),done=!!p[3]||remOf(p)<=0,part=!done&&pd>0,ev=akPayEv(p);
-  const st=done?'✓ Ödendi':(part?'◐ Kısmi · ödenen '+F(pd)+' · kalan '+F(remOf(p)):'Ödenmedi');
-  return `<div class=card style="margin-bottom:8px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${p[1]?'Ödenecek: '+fdShort(p[1]):'Tarihsiz'}</b><b class=num>${F(p[2])}</b></div><div class=mut style="font-size:12px;margin-top:4px">${st}${+p[9]>0?' · ↩️ Devir '+F(p[9]):''}</div>${akMergeTxt(p)}${ev.length?ev.map(e=>`<div class=mut style="font-size:12px;margin-top:3px">• ${fmtTs(e.t)} · ${F(e.a)} ödendi</div>`).join(''):(pd>0?'<div class=mut style="font-size:12px;margin-top:3px">• Ödeme tarihi kaydı yok</div>':'')}<div style="display:flex;gap:8px;margin-top:10px"><button class=add style="flex:1" onclick="tg(${o.mi},${o.wi},${o.pi});akMonthOpen('${Q(name)}',${mi})">${done?'↩︎ Geri al':'✓ Ödendi işaretle'}</button><button class=add style="flex:1" onclick="akClose();akEdit(${o.mi},${o.wi},${o.pi})">✎ Düzenle</button></div></div>`}).join('');
- akSheet(`<h3>${E(S.m[mi].t)} · ${E(name)}</h3><div class=card style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span class=mut>Taksit tutarı</span><b class=num>${F(m.t)}</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span class=mut>Ödenen</span><b class=num>${F(m.o)}</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span class=mut>Kalan</span><b class=num>${F(rem)}</b></div></div>${rows}`)}
+ const rem=Math.max(0,m.t-m.o),qn=Q(name),ay=S.m[mi].t,xp=akSt.xp||{};
+ const rows=m.own.slice().sort((a,b)=>String(a.o.p[1]||'~').localeCompare(String(b.o.p[1]||'~'))).map(e=>{const o=e.o,p=o.p,pd=akPaidOf(p),done=!!p[3]||remOf(p)<=0,part=!done&&pd>0,key=o.mi+'.'+o.wi+'.'+o.pi,open=!!xp[key],ev=akPayEv(p),last=ev.length?ev[ev.length-1]:null;
+  const sm=segsOf(p,o.mi),oth=Object.keys(sm).map(Number).filter(k=>k!==mi).sort((a,b)=>a-b);
+  const st=done?('✓ Ödendi'+(last?' · '+fmtTs(last.t):'')):(part?'◐ Kısmi · kalan '+F(remOf(p)):'Ödenmedi');
+  let dt='';
+  if(open){const L=[];
+   L.push(ev.length?ev.map(v=>'• '+fmtTs(v.t)+' · '+F(v.a)+' ödendi').join('<br>'):(pd>0?'• Ödeme tarihi kaydı yok':'• Henüz ödeme yapılmadı'));
+   if(oth.length)L.push(Object.keys(sm).map(Number).sort((a,b)=>a-b).map(k=>akMn(k)+' payı'+(sm[k].l?' ('+E(sm[k].l)+')':'')+': '+F(sm[k].a)).join('<br>'));
+   const mg=akMergeTxt(p);if(mg)L.push(mg.replace(/<[^>]+>/g,''));
+   if(+p[9]>0)L.push('Önceki haftadan devir: '+F(p[9]));
+   dt=`<div class=sub style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface2);line-height:1.6">${L.join('<div style="height:6px"></div>')}</div>`}
+  return `<div class="row ${done?'paid':''}" style="align-items:flex-start"><span class=check onclick="tg(${o.mi},${o.wi},${o.pi});akMonthOpen('${qn}',${mi})">${AK_CHK}</span><div class=meta onclick="akXp('${key}','${qn}',${mi})"><div class=nm>${p[1]?'Ödenecek: '+fdShort(p[1]):'Tarihsiz'}</div><div class=sub>${st}</div>${oth.length?`<div class=sub>Bu ay payı ${F(e.a)} · ${oth.map(k=>akMn(k)+' payı '+F(sm[k].a)).join(' · ')}</div>`:''}${dt}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><div class="amt num">${F(p[2])}</div><button aria-label="Düzenle" onclick="akClose();akEdit(${o.mi},${o.wi},${o.pi})" style="width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);display:grid;place-items:center;padding:0;font-size:14px;line-height:1">✏️</button></div></div>`}).join('');
+ const ext=m.ext.slice().sort((a,b)=>String(a.o.p[1]||'~').localeCompare(String(b.o.p[1]||'~'))).map(e=>{const o=e.o,p=o.p,r=Math.max(0,e.a-e.al),st=r<=0.005?'✓ Ödendi':(e.al>0.005?'◐ Kısmi · kalan '+F(r):'Ödenmedi');
+  return `<div class=row><div class=meta><div class=nm>${E(akMn(o.mi))} ödemesine dahil${p[1]?' · '+fdShort(p[1]):''}</div><div class=sub>${st} · ${E(akMn(o.mi))} satırından işaretlenir</div></div><div class="amt num">${F(e.a)}</div></div>`}).join('');
+ const hk=Object.keys(m.host).map(Number).sort((a,b)=>a-b);
+ const host=hk.map(k=>{const h=m.host[k],r=Math.max(0,h.a-h.al);return `<div class=row><div class=meta><div class=nm>${E(akMn(k))} taksiti</div><div class=sub>${r>0.005?'Kalan ödeme '+F(r):'✓ Ödendi'}</div></div><div class="amt num">${F(h.a)}</div></div>`}).join('');
+ akSheet(`<h3>${E(ay)} · ${E(name)}</h3><div class=card style="margin-bottom:12px">${akStat3(m.t,m.o,rem)}</div>${rows?`<div class=list>${rows}</div>`:''}${ext?`<div class=sect style="margin:16px 4px 8px"><h2 style="font-size:15px">Bu aya ait, başka ayın ödemesinde</h2></div><div class=list>${ext}</div>`:''}${host?`<div class=sect style="margin:16px 4px 8px"><h2 style="font-size:15px">Diğer aylar için <span class=mut style="font-weight:400;font-size:12px">(bu ayın hesabına katılmaz)</span></h2></div><div class=list>${host}</div>`:''}<div class=mut style="font-size:12px;margin:12px 2px 0">Ayrıntı için satıra dokun.</div>`)}
 function akCatBody(){const G=akCatGroups();let sel=null;
  if(akSt.grp!=null){sel=G.find(x=>x.n==akSt.grp)||null;if(!sel)akSt.grp=null}
  if(sel){const I=akGrpInfo(sel);
@@ -2007,10 +2044,10 @@ if(i==6){const amt=+pay[2]||0,pv=Math.max(0,Math.min(+v||0,amt));pay[6]=pv;pay[3
 pay[i]=v;save();draw()};
 function rollOver(){const arr=[];S.m.forEach((m,mi)=>m.w.forEach((w,wi)=>arr.push({mi,wi,d:wd(w)})));arr.sort((a,b)=>a.d-b.d);let changed=false;
 arr.forEach((ref,idx)=>{const wk=S.m[ref.mi].w[ref.wi];if(!isClosed(wk))return;const nxt=arr[idx+1];
-wk[2].slice().forEach(p=>{if(p[7]||p[3])return;const pa=paidOf(p),rm=remOf(p);if(rm<=0||!nxt)return;p[7]=1;const nw=S.m[nxt.mi].w[nxt.wi];const f=p[10],uR=f?Math.max(0,f.q-(f.qp||0)):0;
+wk[2].slice().forEach(p=>{if(p[7]||p[3])return;const pa=paidOf(p),rm=remOf(p);if(rm<=0||!nxt)return;p[7]=1;const tk_=segsTake(p,ref.mi,rm);const nw=S.m[nxt.mi].w[nxt.wi];const f=p[10],uR=f?Math.max(0,f.q-(f.qp||0)):0;
 const match=nw[2].find(q=>q[0]===p[0]);
-if(match){match[14]=(Array.isArray(match[14])?match[14]:[]).concat([{k:'devir',a:rm}]);match[2]=(+match[2]||0)+rm;logEv(pid(p),p[0],'sonraki haftaya devredildi: '+F(rm));logEv(pid(match),match[0],'önceki haftadan devredildi: '+F(rm));match[9]=(+match[9]||0)+rm;match[3]=paidOf(match)>=(+match[2]||0)&&(+match[2]||0)>0?1:0;if(f&&match[10]&&match[10].u==f.u)match[10].q+=uR}
-else{const np=[p[0],iso(nxt.d),rm,0,p[4],p[5],0,0,null,rm];logEv(pid(p),p[0],'sonraki haftaya devredildi: '+F(rm));logEv(pid(np),p[0],'önceki haftadan devredildi: '+F(rm));if(f)np[10]={u:f.u,q:uR,qp:0};if(f&&p[12])np[12]=p[12];nw[2].push(np)}
+if(match){match[14]=(Array.isArray(match[14])?match[14]:[]).concat([{k:'devir',a:rm}]);{const ms_=segsOf(match,nxt.mi);segsAdd(ms_,tk_);match[2]=(+match[2]||0)+rm;segsSet(match,nxt.mi,ms_)}logEv(pid(p),p[0],'sonraki haftaya devredildi: '+F(rm));logEv(pid(match),match[0],'önceki haftadan devredildi: '+F(rm));match[9]=(+match[9]||0)+rm;match[3]=paidOf(match)>=(+match[2]||0)&&(+match[2]||0)>0?1:0;if(f&&match[10]&&match[10].u==f.u)match[10].q+=uR}
+else{const np=[p[0],iso(nxt.d),rm,0,p[4],p[5],0,0,null,rm];logEv(pid(p),p[0],'sonraki haftaya devredildi: '+F(rm));logEv(pid(np),p[0],'önceki haftadan devredildi: '+F(rm));if(f)np[10]={u:f.u,q:uR,qp:0};if(f&&p[12])np[12]=p[12];segsSet(np,nxt.mi,tk_);nw[2].push(np)}
 if(pa<=0){const i2=wk[2].indexOf(p);wk[2].splice(i2,1)}
 else{p[2]=pa;p[3]=1;if(f)f.q=f.qp||0}
 changed=true})});
@@ -2360,12 +2397,12 @@ const akEqOpen=mi=>{const pl=eqPlan(mi);if(!pl)return toast('Eşitlemek için en
 const rows=pl.info.map(x=>`<div class=row style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><div style="font-weight:600">${E(x.w[0].split('(')[0].trim())} · ${fdShort(iso(wd(x.w)))}</div></div><div class=num style="text-align:right"><span class=mut style="text-decoration:line-through">${F((x.before-(x.cred||0))/100)}</span> → <b>${F((x.after-(x.cred||0))/100)}</b></div></div>`).join('');
 akSheet(`<h3>Haftaları eşitle</h3><div class=mut style="margin-bottom:8px">Ödenmemiş TL ödemeler haftalar arasında kaydırılır, gerekirse bir ödeme ikiye bölünür. Ödenmiş, kısmen ödenmiş, dövizli kalemler ve kapanmış haftalar yerinde kalır. Faturalar da hesaba katılır; tarihlerine göre bulundukları haftada sabit kalır.</div>${rows}<div class=mut style="margin:10px 0">${pl.cred>0?'<div class=mut style="margin-bottom:6px">Alacak '+F(pl.cred/100)+' düşüldü; kalan ödemeler haftalara eşit bölündü.</div>':''}${pl.ops.length} taşıma yapılacak.</div><div style="display:flex;gap:8px"><button class=btn style="flex:2" onclick="akEqApply(${mi})">Eşitle</button><button class="btn ghost" style="flex:1" onclick="akClose()">Vazgeç</button></div>`)};
 const akEqApply=mi=>{const pl=eqPlan(mi);if(!pl||!pl.ops.length){akClose();return toast('Haftalar zaten dengeli')}const snap=JSON.stringify(S),m=S.m[mi];
-pl.ops.forEach(o=>{const sa=m.w[o.from][2],da=m.w[o.to][2],dI=wkIso(m.w[o.to]);let np,amt;
+pl.ops.forEach(o=>{const sa=m.w[o.from][2],da=m.w[o.to][2],dI=wkIso(m.w[o.to]);let np,amt,tk_=null;
 if(o.t=='move'){const k=sa.indexOf(o.p);if(k<0)return;sa.splice(k,1);np=o.p;amt=Math.round((+np[2]||0)*100)/100;if(dI&&!o.keep)np[1]=dI}
-else{amt=o.c/100;o.p[2]=Math.round(((+o.p[2]||0)-amt)*100)/100;np=[o.p[0],dI||o.p[1],amt,0,o.p[4]||'',o.p[5],0,0,null,0];if(o.p[15])np[15]=o.p[15];if(o.p[17])np[17]=o.p[17];if(o.p[16])np[16]=o.p[16]}
+else{amt=o.c/100;tk_=segsTake(o.p,mi,amt);o.p[2]=Math.round(((+o.p[2]||0)-amt)*100)/100;np=[o.p[0],dI||o.p[1],amt,0,o.p[4]||'',o.p[5],0,0,null,0];if(o.p[15])np[15]=o.p[15];if(o.p[17])np[17]=o.p[17];if(o.p[16])np[16]=o.p[16]}
 const nm=(np[0]||'').trim(),q=o.keep?null:da.find(x=>x!==np&&(x[0]||'').trim()===nm&&!x[3]&&!paidOf(x)&&!x[10]);
-if(q){q[2]=Math.round(((+q[2]||0)+amt)*100)/100;q[14]=(Array.isArray(q[14])?q[14]:[]).concat([{k:'hafta',a:amt}]);logEv(pid(q),q[0],'haftalar eşitlendi: +'+F(amt))}
-else{da.push(np);logEv(pid(np),np[0],'haftalar eşitlendi: '+F(amt))}});
+if(q){const qs_=segsOf(q,mi);segsAdd(qs_,tk_||segsOf(np,mi));q[2]=Math.round(((+q[2]||0)+amt)*100)/100;segsSet(q,mi,qs_);q[14]=(Array.isArray(q[14])?q[14]:[]).concat([{k:'hafta',a:amt}]);logEv(pid(q),q[0],'haftalar eşitlendi: +'+F(amt))}
+else{if(tk_)segsSet(np,mi,tk_);da.push(np);logEv(pid(np),np[0],'haftalar eşitlendi: '+F(amt))}});
 save();akClose();draw();UNDO=snap;showUndo('Haftalar eşitlendi')};
 const addFormHTML=()=>`<div class=row style="gap:6px"><input id=qn class=in placeholder="Ödeme/borç adı" value="${E(QD.n)}" oninput="QD.n=this.value" style="flex:1"></div>
 <div class=chips>${S.dcats.map(c=>`<button class="chip ${c==QD.c?'on':''}" onclick="QD.c='${Q(c)}';openAddP()">${c}</button>`).join('')}</div>
@@ -2418,19 +2455,19 @@ el.textContent='Haftalık toplam: '+F(val);el.style.color=val<0?'var(--bad)':''}
 $('pkinfo').textContent=pkInfoBase()+` · Aktarılan ${F(sum)} · Kalan ${F(PK.rem-sum)}`;
 $('pkinfo').style.color=sum>PK.rem+0.001?'var(--bad)':''};
 const closePicker=()=>{$('pkovl').style.display='none';PK=null};
-const mergePay=(arr,np,excl,kind)=>{const nm=(np[0]||'').trim();const q=arr.find(x=>x!==excl&&(x[0]||'').trim()===nm&&((!x[10]&&!np[10])||(x[10]&&np[10]&&x[10].u==np[10].u)));if(!q)return {p:np,merged:false};q[2]=Math.round(((+q[2]||0)+(+np[2]||0))*100)/100;q[6]=(+q[6]||0)+(+np[6]||0);if(np[10]&&q[10]){q[10].q=Math.round(((+q[10].q||0)+(+np[10].q||0))*1000)/1000;q[10].qp=(+q[10].qp||0)+(+np[10].qp||0)}if(np[11]&&np[11].length)q[11]=(q[11]||[]).concat(np[11]);q[3]=(paidOf(q)>=q[2]&&q[2]>0)?1:0;q[14]=(Array.isArray(q[14])?q[14]:[]).concat([{k:kind,a:Math.round((+np[2]||0)*100)/100}]);return {p:q,merged:true}};
+const mergePay=(arr,np,excl,kind,sg)=>{const nm=(np[0]||'').trim();const q=arr.find(x=>x!==excl&&(x[0]||'').trim()===nm&&((!x[10]&&!np[10])||(x[10]&&np[10]&&x[10].u==np[10].u)));if(!q){if(sg)segsSet(np,sg.to,sg.m);return {p:np,merged:false}}const qs_=sg?segsOf(q,sg.to):null;q[2]=Math.round(((+q[2]||0)+(+np[2]||0))*100)/100;q[6]=(+q[6]||0)+(+np[6]||0);if(np[10]&&q[10]){q[10].q=Math.round(((+q[10].q||0)+(+np[10].q||0))*1000)/1000;q[10].qp=(+q[10].qp||0)+(+np[10].qp||0)}if(np[11]&&np[11].length)q[11]=(q[11]||[]).concat(np[11]);q[3]=(paidOf(q)>=q[2]&&q[2]>0)?1:0;q[14]=(Array.isArray(q[14])?q[14]:[]).concat([{k:kind,a:Math.round((+np[2]||0)*100)/100}]);if(sg){segsAdd(qs_,sg.m);segsSet(q,sg.to,qs_)}return {p:q,merged:true}};
 const akMergeTxt=p=>{const parts=Array.isArray(p[14])?p[14]:[];if(!parts.length)return '';const L={aktarim:'aktarılan',devir:'devreden',bolme:'bölünen',hafta:'taşınan',birlesen:'birleşen'};const sum={};parts.forEach(x=>{sum[x.k]=(sum[x.k]||0)+(+x.a||0)});return `<div class="sub" style="font-size:12px">${Object.keys(sum).map(k=>L[k]+' '+F(sum[k])).join(' · ')}</div>`};
 const pkMove=k=>{const[nmi,nwi]=flatW()[k],{mi,wi,pi}=PK;const snap=JSON.stringify(S);
-const p=S.m[mi].w[wi][2].splice(pi,1)[0];const iso_=wkIso(S.m[nmi].w[nwi]);logEv(pid(p),p[0],'hafta değiştirildi → '+(iso_||'?'));if(iso_)p[1]=iso_;const mgv=mergePay(S.m[nmi].w[nwi][2],p,null,'hafta');if(!mgv.merged)S.m[nmi].w[nwi][2].push(p);
+const p=S.m[mi].w[wi][2].splice(pi,1)[0];const iso_=wkIso(S.m[nmi].w[nwi]);logEv(pid(p),p[0],'hafta değiştirildi → '+(iso_||'?'));if(iso_)p[1]=iso_;const mgv=mergePay(S.m[nmi].w[nwi][2],p,null,'hafta',{m:segsOf(p,mi),to:nmi});if(!mgv.merged)S.m[nmi].w[nwi][2].push(p);
 save();closePicker();draw();UNDO=snap;showUndo('Hafta değiştirildi')};
 const pkConfirm=()=>{if(!PK||PK.mode!='split')return;const fl=flatW();const parts=[];let sum=0;
 pkSync();fl.forEach(([nmi,nwi],k)=>{const v=Math.round((+(PK.vals[k]||0))*100)/100;if(v>0){parts.push([nmi,nwi,v]);sum+=v}});
 if(!parts.length)return toast('Bir haftaya tutar gir');if(sum>PK.rem+0.001)return toast('Toplam kalan tutarı aşıyor');
 const snap=JSON.stringify(S);const{mi,wi,pi}=PK;const orig=S.m[mi].w[wi][2][pi];
-let sumQ=0;
-parts.forEach(([nmi,nwi,v])=>{const np=[orig[0],wkIso(S.m[nmi].w[nwi])||orig[1],v,0,orig[4]||'',orig[5],0,0,null,0];
+let sumQ=0;const sgs_=[];{const tmp=orig.slice();if(orig[18])tmp[18]=orig[18].map(z=>Object.assign({},z));parts.forEach(([a_,b_,v_])=>{sgs_.push(segsTake(tmp,mi,v_));tmp[2]=Math.round(((+tmp[2]||0)-v_)*100)/100});if(tmp[18]||orig.length>18)orig[18]=tmp[18]||null}
+parts.forEach(([nmi,nwi,v],ix_)=>{const np=[orig[0],wkIso(S.m[nmi].w[nwi])||orig[1],v,0,orig[4]||'',orig[5],0,0,null,0];
 if(PK.fx){const q=Math.round(v/PK.fx.rate*1000)/1000;sumQ+=q;np[10]={u:PK.fx.u,q,qp:0};np[12]={d:iso(bt0),r:PK.fx.rate}}
-const mg=mergePay(S.m[nmi].w[nwi][2],np,orig,'bolme');if(!mg.merged)S.m[nmi].w[nwi][2].push(np);logEv(pid(mg.p),mg.p[0],'bölünerek eklendi: '+F(v))});
+const mg=mergePay(S.m[nmi].w[nwi][2],np,orig,'bolme',{m:sgs_[ix_],to:nmi});if(!mg.merged)S.m[nmi].w[nwi][2].push(np);logEv(pid(mg.p),mg.p[0],'bölünerek eklendi: '+F(v))});
 logEv(pid(orig),orig[0],'bölündü: '+F(sum));const newTL=Math.round((orig[2]-sum)*100)/100;
 if(PK.fx&&orig[10]){orig[10].q=Math.max(0,Math.round((orig[10].q-sumQ)*1000)/1000);orig[10].qp=Math.min(orig[10].qp||0,orig[10].q)}
 const paid=paidOf(orig);
@@ -2891,12 +2928,13 @@ const closeTransfer=()=>{const o=document.getElementById('trovl');if(o)o.style.d
 const saveTransfer=()=>{if(!TR)return;const e=trErr();if(e)return toast(e);
  const a=Math.round(TR.amt*100)/100,units=unitsFor(a),src=trSrc(),snap=JSON.stringify(S);
  if(!src)return;
+ const tk_=segsTake(src,TR.mi,a);
  const sid=pid(src),leftAmt=Math.round((TR.rem-a)*100)/100,full=leftAmt<=0.001;let tgt='';
  if(TR.sel&&TR.sel.d!=null){const d=S.debts[TR.sel.d];d.amount=Math.round(((+d.amount||0)+a)*100)/100;if(TR.fx&&d.fx)d.fx.q=Math.round((d.fx.q+units)*1000)/1000;tgt=d.name;
   logEv(d.id,d.name,'aktarımla eklendi: '+F(a)+' (kaynak: '+src[0]+')')}
  else if(TR.sel){const t=S.m[TR.sel.mi].w[TR.sel.wi][2][TR.sel.pi];
   if(t[10])t[10].q=Math.round(((+t[10].q||0)+units)*1000)/1000;
-  t[2]=(+t[2]||0)+a;t[3]=(paidOf(t)>=t[2]&&t[2]>0)?1:0;tgt=t[0]||'Ödeme';
+  {const ts_=segsOf(t,TR.sel.mi);segsAdd(ts_,tk_);t[2]=(+t[2]||0)+a;segsSet(t,TR.sel.mi,ts_)}t[3]=(paidOf(t)>=t[2]&&t[2]>0)?1:0;tgt=t[0]||'Ödeme';
   logEv(pid(t),t[0],'aktarım alındı: '+F(a)+' (kaynak: '+src[0]+')')}
  else if(TR.dest=='debt'){const nmT=trNewName(),exD=S.debts.find(x=>!x.paid&&x.name==nmT);tgt=nmT;
   if(exD){exD.amount=Math.round(((+exD.amount||0)+a)*100)/100;logEv(exD.id,exD.name,'aktarımla eklendi: '+F(a)+' (kaynak: '+src[0]+')')}
@@ -2904,7 +2942,7 @@ const saveTransfer=()=>{if(!TR)return;const e=trErr();if(e)return toast(e);
  else{const nm=trNewName(),wk=S.m[TR.wk.mi].w[TR.wk.wi];tgt=nm;
   const np=[nm,wkIso(wk),a,0,'',src[5],0,0,null,0];
   if(TR.fx){np[10]={u:TR.u,q:units,qp:0};np[12]={d:iso(bt0),r:fxRate(TR.u)}}
-  const mg=mergePay(S.m[TR.wk.mi].w[TR.wk.wi][2],np,src,'aktarim');if(!mg.merged)S.m[TR.wk.mi].w[TR.wk.wi][2].push(np);
+  const mg=mergePay(S.m[TR.wk.mi].w[TR.wk.wi][2],np,src,'aktarim',{m:tk_,to:TR.wk.mi});if(!mg.merged)S.m[TR.wk.mi].w[TR.wk.wi][2].push(np);
   logEv(pid(mg.p),mg.p[0],'aktarımla eklendi: '+F(a)+' (kaynak: '+src[0]+')')}
  if(full){const arr=S.m[TR.mi].w[TR.wi][2],ix=arr.indexOf(src);if(ix>=0)arr.splice(ix,1)}
  else{const paidBefore=paidOf(src);
