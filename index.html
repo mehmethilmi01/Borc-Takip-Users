@@ -837,7 +837,10 @@ const PDF_JS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const loadScript=(src,ready)=>new Promise((res,rej)=>{if(ready())return res();const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>rej(new Error('Kütüphane yüklenemedi, internet bağlantınızı kontrol edin'));document.head.appendChild(s)});
 const pdfLines=async file=>{await loadScript(PDF_JS+'pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_JS+'pdf.worker.min.js';
  const doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
- for(let i=1;i<=doc.numPages;i++){const c=await (await doc.getPage(i)).getTextContent();let line='',lastY=null;c.items.forEach(it=>{const y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>2){out.push(line.trim());line=''}line+=it.str+' ';lastY=y});out.push(line.trim())}
+ for(let i=1;i<=doc.numPages;i++){const c=await (await doc.getPage(i)).getTextContent();
+  const its=c.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
+  const rs=[];its.forEach(it=>{const r=rs[rs.length-1];if(r&&Math.abs(r.y-it.y)<=6)r.items.push(it);else rs.push({y:it.y,items:[it]})});
+  rs.forEach(r=>{out.push(r.items.sort((a,b)=>a.x-b.x).map(q=>q.s).join(' ').trim())})}
  return out.filter(Boolean)};
 const OCR_JS='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js';
 const rowBands=im=>{const w=im.naturalWidth,h=im.naturalHeight;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
@@ -936,7 +939,8 @@ const pdfParse=lines=>{
  const bm=low.match(/bugünkü kredi borcu[^\d]*?(\d[\d.]*,\d+)/);
  const kt=low.match(/kredi tutar[ıi][^\d]*?(\d[\d.]*,\d+)/);
  const info=lines.map((l,li)=>{const dm=l.match(DATE_RE);const toks=l.split(/\s+/).map(normTok).map(fixDigits).filter(Boolean);const nums=toks.filter(NUM_OK);return {li,dm,nums}}).filter(x=>x.li!==hIdx&&x.nums.length>=2);
- const recOf=x=>toRec(x.nums,keys);
+ if(!keys.includes('sira')){const L6=['taksit','bakiye','anapara','faiz','kkdf','bsmv'];const d6=info.filter(x=>x.dm&&x.nums.length===6);const hits=ks=>d6.filter(x=>{const g=n=>tnum(x.nums[ks.indexOf(n)]);const sum=g('anapara')+g('faiz')+(ks.includes('kkdf')?g('kkdf'):0)+(ks.includes('bsmv')?g('bsmv'):0);return Math.abs(g('taksit')-sum)<=1.01}).length;if(hits(L6)>hits(keys))keys=L6}
+const recOf=x=>toRec(x.nums,keys);
  const dated=info.filter(x=>x.dm);
  const lastDatedLi=dated.length?dated[dated.length-1].li:-1;
  const raw=[];
