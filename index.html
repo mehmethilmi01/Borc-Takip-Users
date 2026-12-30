@@ -2390,7 +2390,7 @@ m.w.forEach((w,wi)=>{if(isClosed(w))return;const x={wi,w,fixed:0,mov:[],tot:0,be
   else x.fixed+=c});
  info.push(x);byWi[wi]=x});
 if(info.length<2)return null;
-dated.forEach(d=>{const tw=dayWeek(d.p[1]);if(d.p[16]){byWi[d.own].mov.push({p:d.p,c:d.c,cap:tw});return}const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
+dated.forEach(d=>{const tw=dayWeek(d.p[1]);if(d.p[16]){const hasD=/^\d{4}-\d{2}-\d{2}$/.test(d.p[1]||'');byWi[d.own].mov.push({p:d.p,c:d.c,cap:hasD?tw:undefined});return}const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
 const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWS(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
 let CRED=0;info.forEach(x=>{x.cred=0});(S.recv||[]).filter(r=>(+r.amount||0)>0).forEach(r=>{const c=Math.round((+r.amount||0)*100);if(recvEff(r)===null)return;const dw=dayWeek(recvEff(r)||'');if(recvEff(r)&&dw<0)return;const wi=(dw>=0&&byWi[dw]!==undefined)?dw:info[0].wi;byWi[wi].cred+=c;CRED+=c});
@@ -2401,11 +2401,18 @@ rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
 const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>s+x.fixed,0)),base=Math.floor(pool/rest.length);let rm=pool-base*rest.length;
 rest.slice().sort((a,b)=>b.tot-a.tot).forEach(x=>{x.lv=base+(rm>0?1:0);if(rm>0)rm--});sat.forEach(x=>{x.lv=x.fixed});info.forEach(x=>{x.lv+=x.cred||0});
 const src=info.filter(x=>x.tot>x.lv).map(x=>({x,ex:x.tot-x.lv})),dst=info.filter(x=>x.tot<x.lv).map(x=>({x,df:x.lv-x.tot}));
-src.forEach(s=>{dst.forEach(d=>{while(s.ex>0&&d.df>0){let x=Math.min(s.ex,d.df);const ok=y=>y.cap===undefined||d.x.wi<=y.cap;const mv=s.x.mov.filter(y=>y.c>0&&ok(y));if(!mv.length)break;
-const fit=mv.filter(y=>y.c<=x).sort((a,b)=>b.c-a.c)[0];
-if(fit){ops.push({t:'move',p:fit.p,c:fit.c,from:s.x.wi,to:d.x.wi,keep:fit.cap!==undefined});x=fit.c;fit.c=0}
-else{const y=mv.filter(y=>y.cap===undefined).sort((a,b)=>a.c-b.c)[0];if(!y)break;ops.push({t:'split',p:y.p,c:x,from:s.x.wi,to:d.x.wi});y.c-=x}
-s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x}})});
+src.forEach(s=>{dst.forEach(d=>{const ok=y=>y.cap===undefined||d.x.wi<=y.cap;
+for(let g=0;g<60&&s.ex>0&&d.df>0;g++){
+const fr=s.x.mov.filter(y=>y.c>0&&y.cap===undefined).sort((a,b)=>b.c-a.c)[0];
+if(fr){const x=Math.min(s.ex,d.df,fr.c);
+if(x>=fr.c){ops.push({t:'move',p:fr.p,c:fr.c,from:s.x.wi,to:d.x.wi,keep:!!fr.p[16]});fr.c=0}
+else{ops.push({t:'split',p:fr.p,c:x,from:s.x.wi,to:d.x.wi,nd:!!fr.p[16]});fr.c-=x}
+s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x;continue}
+let best=null,bd=s.ex+d.df;
+s.x.mov.forEach(y=>{if(!(y.c>0)||!ok(y))return;const dv=Math.abs(s.ex-y.c)+Math.abs(d.df-y.c);if(dv<bd){bd=dv;best=y}});
+if(!best)break;
+const x=best.c;ops.push({t:'move',p:best.p,c:x,from:s.x.wi,to:d.x.wi,keep:true});best.c=0;s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x}
+})});
 info.forEach(x=>{x.after=x.before-x.out+x.inn});
 return {info,ops,cred:CRED}};
 const eqStuckMsg=pl=>pl.info.some(x=>x.tot-x.lv>100)?'Taşınabilecek ödeme yok: kredi taksitleri yalnızca vade haftası ve önceki haftalara alınabilir':'Haftalar zaten dengeli';
@@ -2415,7 +2422,7 @@ akSheet(`<h3>Haftaları eşitle</h3><div class=mut style="margin-bottom:8px">Öd
 const akEqApply=mi=>{const pl=eqPlan(mi);if(!pl||!pl.ops.length){akClose();return toast(pl?eqStuckMsg(pl):'Haftalar zaten dengeli')}const snap=JSON.stringify(S),m=S.m[mi];
 pl.ops.forEach(o=>{const sa=m.w[o.from][2],da=m.w[o.to][2],dI=wkIso(m.w[o.to]);let np,amt,tk_=null;
 if(o.t=='move'){const k=sa.indexOf(o.p);if(k<0)return;sa.splice(k,1);np=o.p;amt=Math.round((+np[2]||0)*100)/100;if(dI&&!o.keep)np[1]=dI}
-else{amt=o.c/100;tk_=segsTake(o.p,mi,amt);o.p[2]=Math.round(((+o.p[2]||0)-amt)*100)/100;np=[o.p[0],dI||o.p[1],amt,0,o.p[4]||'',o.p[5],0,0,null,0];if(o.p[15])np[15]=o.p[15];if(o.p[17])np[17]=o.p[17];if(o.p[16])np[16]=o.p[16]}
+else{amt=o.c/100;tk_=segsTake(o.p,mi,amt);o.p[2]=Math.round(((+o.p[2]||0)-amt)*100)/100;np=[o.p[0],o.nd?(o.p[1]||''):(dI||o.p[1]),amt,0,o.p[4]||'',o.p[5],0,0,null,0];if(o.p[15])np[15]=o.p[15];if(o.p[17])np[17]=o.p[17];if(o.p[16])np[16]=o.p[16]}
 const nm=(np[0]||'').trim(),q=o.keep?null:da.find(x=>x!==np&&(x[0]||'').trim()===nm&&!x[3]&&!paidOf(x)&&!x[10]);
 if(q){const qs_=segsOf(q,mi);segsAdd(qs_,tk_||segsOf(np,mi));q[2]=Math.round(((+q[2]||0)+amt)*100)/100;segsSet(q,mi,qs_);q[14]=(Array.isArray(q[14])?q[14]:[]).concat([{k:'hafta',a:amt}]);logEv(pid(q),q[0],'haftalar eşitlendi: +'+F(amt))}
 else{if(tk_)segsSet(np,mi,tk_);da.push(np);logEv(pid(np),np[0],'haftalar eşitlendi: '+F(amt))}});
