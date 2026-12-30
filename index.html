@@ -894,7 +894,7 @@ const tnum=t=>{if(t.includes(','))return parseFloat(t.replace(/\./g,'').replace(
 const DATE_RE=/(\d{2})[.\/](\d{2})[.\/](\d{4})/;
 const dIso=m=>`${m[3]}-${m[2]}-${m[1]}`;
 const pad2=n=>String(n).padStart(2,'0');
-const addMonths=(s,k)=>{const [y,mo,d]=s.split('-').map(Number);const t=new Date(y,mo-1+k,d);return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`};
+const addMonths=(s,k)=>{const [y,mo,d]=s.split('-').map(Number);const last=new Date(y,mo+k,0).getDate();const t=new Date(y,mo-1+k,Math.min(d,last));return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`};
 const fmtD=s=>s?new Date(s+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'}):'-';
 // ---- Sütunları BAŞLIK ADINA göre eşler: bankalar sütun sırasını farklı koyabilir ----
 const colNameKey=w=>{const x=String(w).toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü]/g,'');
@@ -2390,7 +2390,8 @@ m.w.forEach((w,wi)=>{if(isClosed(w))return;const x={wi,w,fixed:0,mov:[],tot:0,be
   else x.fixed+=c});
  info.push(x);byWi[wi]=x});
 if(info.length<2)return null;
-dated.forEach(d=>{const tw=dayWeek(d.p[1]);if(d.p[16]){const hasD=/^\d{4}-\d{2}-\d{2}$/.test(d.p[1]||'');byWi[d.own].mov.push({p:d.p,c:d.c,cap:hasD?tw:undefined});return}const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
+const lastEnd=(()=>{const e=new Date(wStart(m.w.length-1)+'T00:00');e.setDate(e.getDate()+7);return iso(e)})();
+dated.forEach(d=>{const tw=dayWeek(d.p[1]);if(d.p[16]){const hasD=/^\d{4}-\d{2}-\d{2}$/.test(d.p[1]||'');const cap=!hasD?undefined:(tw>=0?tw:(d.p[1]>=lastEnd?m.w.length-1:-1));byWi[d.own].mov.push({p:d.p,c:d.c,cap});return}const t=(tw>=0&&byWi[tw])?tw:d.own;byWi[t].fixed+=d.c;if(t!==d.own){byWi[d.own].out+=d.c;byWi[t].inn+=d.c;ops.push({t:'move',keep:true,p:d.p,c:d.c,from:d.own,to:t})}});
 const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWS(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
 let CRED=0;info.forEach(x=>{x.cred=0});(S.recv||[]).filter(r=>(+r.amount||0)>0).forEach(r=>{const c=Math.round((+r.amount||0)*100);if(recvEff(r)===null)return;const dw=dayWeek(recvEff(r)||'');if(recvEff(r)&&dw<0)return;const wi=(dw>=0&&byWi[dw]!==undefined)?dw:info[0].wi;byWi[wi].cred+=c;CRED+=c});
@@ -2415,19 +2416,27 @@ const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>
 rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
 const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>s+x.fixed,0)),base=Math.floor(pool/rest.length);let rm=pool-base*rest.length;
 rest.slice().sort((a,b)=>b.tot-a.tot).forEach(x=>{x.lv=base+(rm>0?1:0);if(rm>0)rm--});sat.forEach(x=>{x.lv=x.fixed});info.forEach(x=>{x.lv+=x.cred||0});
-const src=info.filter(x=>x.tot>x.lv).map(x=>({x,ex:x.tot-x.lv})),dst=info.filter(x=>x.tot<x.lv).map(x=>({x,df:x.lv-x.tot}));
-src.forEach(s=>{dst.forEach(d=>{const ok=y=>y.cap===undefined||d.x.wi<=y.cap;
-for(let g=0;g<60&&s.ex>0&&d.df>0;g++){
-const fr=s.x.mov.filter(y=>y.c>0&&y.cap===undefined).sort((a,b)=>b.c-a.c)[0];
-if(fr){const x=Math.min(s.ex,d.df,fr.c);
-if(x>=fr.c){ops.push({t:'move',p:fr.p,c:fr.c,from:s.x.wi,to:d.x.wi,keep:!!fr.p[16]});fr.c=0}
-else{ops.push({t:'split',p:fr.p,c:x,from:s.x.wi,to:d.x.wi,nd:!!fr.p[16]});fr.c-=x}
-s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x;continue}
-let best=null,bd=s.ex+d.df;
-s.x.mov.forEach(y=>{if(!(y.c>0)||!ok(y))return;const dv=Math.abs(s.ex-y.c)+Math.abs(d.df-y.c);if(dv<bd){bd=dv;best=y}});
-if(!best)break;
-const x=best.c;ops.push({t:'move',p:best.p,c:x,from:s.x.wi,to:d.x.wi,keep:true});best.c=0;s.ex-=x;d.df-=x;s.x.out+=x;d.x.inn+=x}
-})});
+{const F2=info.reduce((s,x)=>s+x.mov.reduce((a,y)=>a+(y.cap===undefined&&y.c>0?y.c:0),0),0);
+if(F2>0){
+ const wfK=(L,F)=>{const s=L.slice().sort((a,b)=>a-b);let sum=0,lam=s[0];for(let k=0;k<s.length;k++){sum+=s[k];const c=(F+sum)/(k+1);if(k+1>=s.length||c<=s[k+1]){lam=c;break}}return L.map(v=>Math.max(v,lam))};
+ const Lf=info.map(x=>Math.round(x.fixed-(x.cred||0)+x.mov.reduce((a,y)=>a+(y.cap!==undefined&&y.c>0?y.c:0),0)));
+ const curF=info.map(x=>x.mov.reduce((a,y)=>a+(y.cap===undefined&&y.c>0?y.c:0),0));
+ const fin=wfK(Lf,F2);
+ const need=fin.map((v,i)=>Math.max(0,Math.round(v-Lf[i])));
+ let diff=F2-need.reduce((a,b)=>a+b,0);
+ if(diff!==0){let bi=0;need.forEach((v,i)=>{if(v>need[bi])bi=i});need[bi]=Math.max(0,need[bi]+diff)}
+ const S_=info.map((x,i)=>({x,dd:curF[i]-need[i]}));
+ const srcs=S_.filter(r=>r.dd>0),dsts=S_.filter(r=>r.dd<0);
+ srcs.forEach(s=>{dsts.forEach(d=>{
+  for(let g=0;g<60&&s.dd>0&&d.dd<0;g++){
+   const fr=s.x.mov.filter(y=>y.c>0&&y.cap===undefined).sort((a,b)=>b.c-a.c)[0];
+   if(!fr)break;
+   const x=Math.min(s.dd,-d.dd,fr.c);
+   if(x>=fr.c){ops.push({t:'move',p:fr.p,c:fr.c,from:s.x.wi,to:d.x.wi,keep:!!fr.p[16]});fr.c=0}
+   else{ops.push({t:'split',p:fr.p,c:x,from:s.x.wi,to:d.x.wi,nd:!!fr.p[16]});fr.c-=x}
+   s.dd-=x;d.dd+=x;s.x.out+=x;d.x.inn+=x}
+ })});
+}}
 info.forEach(x=>{x.after=x.before-x.out+x.inn});
 return {info,ops,cred:CRED}};
 const eqStuckMsg=pl=>pl.info.some(x=>x.tot-x.lv>100)?'Taşınabilecek ödeme yok: kredi taksitleri yalnızca vade haftası ve önceki haftalara alınabilir':'Haftalar zaten dengeli';
