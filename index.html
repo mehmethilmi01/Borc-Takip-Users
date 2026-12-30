@@ -2394,6 +2394,21 @@ dated.forEach(d=>{const tw=dayWeek(d.p[1]);if(d.p[16]){const hasD=/^\d{4}-\d{2}-
 const ymB=ymOf(mi);(S.bills||[]).forEach(b=>{const inst=S.billPaid&&S.billPaid[b.id+'_'+ymB];if(!inst||inst.susp)return;const c=Math.round((+inst.amount||0)*100);if(c<=0)return;let wi=billWS(mi,b.day);if(!inst.paid&&isClosed(m.w[wi])&&OPENW){const oi=m.w.indexOf(OPENW);if(oi>=0)wi=oi}const x=byWi[wi];if(!x)return;x.fixed+=c;x.before+=c});
 info.forEach(x=>x.tot=x.fixed+x.mov.reduce((s,y)=>s+y.c,0));
 let CRED=0;info.forEach(x=>{x.cred=0});(S.recv||[]).filter(r=>(+r.amount||0)>0).forEach(r=>{const c=Math.round((+r.amount||0)*100);if(recvEff(r)===null)return;const dw=dayWeek(recvEff(r)||'');if(recvEff(r)&&dw<0)return;const wi=(dw>=0&&byWi[dw]!==undefined)?dw:info[0].wi;byWi[wi].cred+=c;CRED+=c});
+{const D=[];info.forEach(x=>x.mov.forEach(y=>{if(y.c>0&&y.cap!==undefined)D.push({y,own:x.wi})}));
+const F=info.reduce((s,x)=>s+x.mov.reduce((a,y)=>a+(y.cap===undefined&&y.c>0?y.c:0),0),0);
+const wf=(L,F)=>{if(F<=0)return L.slice();const s=L.slice().sort((a,b)=>a-b);let sum=0,lam=s[0];for(let k=0;k<s.length;k++){sum+=s[k];const c=(F+sum)/(k+1);if(k+1>=s.length||c<=s[k+1]){lam=c;break}}return L.map(v=>Math.max(v,lam))};
+const ws=info.map(x=>x.wi),idx={};ws.forEach((w,i)=>idx[w]=i);
+const base=info.map(x=>x.fixed-(x.cred||0));
+const opts=D.map(d=>ws.filter(w=>w<=d.y.cap));
+let prod=1;opts.forEach(o=>prod*=Math.max(1,o.length));
+if(D.length&&prod<=20000&&opts.every(o=>o.length)){
+ const T=(base.reduce((a,b)=>a+b,0)+F)/ws.length;
+ const score=asg=>{const L=base.slice();asg.forEach((w,k)=>{L[idx[w]]+=D[k].y.c});return wf(L,F).reduce((s,v)=>s+(v-T)*(v-T),0)};
+ const cur=D.map(d=>d.own);let bestA=cur,bestS=score(cur);
+ const rec=(k,asg)=>{if(k===D.length){const s=score(asg);if(s<bestS-1){bestS=s;bestA=asg.slice()}return}opts[k].forEach(w=>{asg[k]=w;rec(k+1,asg)})};
+ rec(0,[]);
+ bestA.forEach((to,k)=>{const d=D[k];if(to===d.own)return;const from=byWi[d.own];const i=from.mov.indexOf(d.y);if(i<0)return;from.mov.splice(i,1);const c=d.y.c;byWi[to].mov.push(d.y);from.tot-=c;byWi[to].tot+=c;from.out+=c;byWi[to].inn+=c;ops.push({t:'move',p:d.y.p,c,from:d.own,to,keep:true})});
+}}
 const sat=new Set();let rest=info.slice();
 for(let it=0;it<20;it++){rest=info.filter(x=>!sat.has(x));if(!rest.length)return null;
 const pool=Math.max(0,info.reduce((s,x)=>s+x.tot,0)-CRED-[...sat].reduce((s,x)=>s+x.fixed,0)),tg=pool/rest.length;const ns=rest.filter(x=>x.fixed>tg);if(!ns.length)break;ns.forEach(x=>sat.add(x))}
