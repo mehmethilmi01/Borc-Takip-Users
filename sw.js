@@ -1,7 +1,7 @@
 // Servis çalışanı: önce sunucudan en güncel hali alınır; internet yoksa ya da
 // yavaşsa telefonda kayıtlı kopya açılır. Kayıtlı kopya sürüm değişince silinmez.
 const VER = '8.36';
-const CACHE = 'butce-k2';
+const CACHE = 'butce-k3';
 const WAIT = 4000;
 const ROOT = new URL('./', self.location).href;
 const SHELL = [ROOT, ROOT + 'manifest.json', ROOT + 'icon-192.png', ROOT + 'icon-512.png'];
