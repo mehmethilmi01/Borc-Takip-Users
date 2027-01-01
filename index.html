@@ -3070,7 +3070,7 @@ const cloudApi=async(path,opts={},_retry=0)=>{
   if(cloudToken)h.Authorization='Bearer '+cloudToken;
   let r;try{r=await fetch('/api/'+path,Object.assign({},opts,{headers:h},typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(40000)}:{}))}catch(e){const idem=!opts.method||opts.method==='GET'||(path==='backup'&&opts.method==='PUT');if(e&&e.name==='TimeoutError'&&idem&&_retry<1)return cloudApi(path,opts,_retry+1);if(e&&e.name==='TimeoutError')throw new Error('Sunucu zamanında yanıt vermedi. Tekrar deneyin.');throw e}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||('Sunucu hatası ('+r.status+')'));
+  if(!r.ok){if((r.status===401||r.status===403)&&/oturum/i.test(j.error||'')&&path!=='auth/login'){['bt_cloud_token','bt_cloud_user','bt_cloud_enc_key'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});cloudToken='';cloudEncKey='';setTimeout(()=>location.reload(),1500);throw new Error('Oturumun süresi dolmuş. Yerel verilerin duruyor; yeniden giriş yap.')}throw new Error(j.error||('Sunucu hatası ('+r.status+')'))}
   if(path==='backup'&&opts.method==='PUT'){
     const ts=j.updatedAt?Date.parse(j.updatedAt):0;
     localStorage.setItem('bt_cloud_last_backup',String(ts||Date.now()));
